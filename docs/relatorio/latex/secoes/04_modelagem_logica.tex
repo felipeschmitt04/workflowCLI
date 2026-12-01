@@ -1,0 +1,96 @@
+\section{Modelagem lógica}
+\label{sec:modelo-logico}
+
+A transformação para o modelo lógico manteve as entidades principais como relações, converteu identificadores em chaves primárias e implementou os relacionamentos por chaves estrangeiras. O PostgreSQL foi escolhido como sistema gerenciador, e a organização física segue a estratégia \emph{schema-per-project}. O catálogo compartilhado fica no schema \cod{public}, cada projeto recebe um schema com a mesma estrutura operacional.
+
+\begin{figure}[H]
+\caption{Modelo lógico-relacional do \workflowcli}
+\label{fig:modelo-logico}
+\centering
+\includegraphics[width=0.98\textwidth]{Diagrama_Logico.png}
+\fonte[Elaborado pelos autores.]
+\end{figure}
+
+\subsection{Catálogo global}
+
+A relação \cod{public.participante} utiliza \cod{id\_participante} como chave primária e define unicidade para e-mail, nome de usuário e usuário do banco. O último atributo é opcional e estabelece a correspondência com o login autenticado. A relação \cod{public.projeto} utiliza \cod{id\_projeto} como chave primária e exige nomes de schema e caminhos únicos. O formato do schema é validado para que o valor possa ser utilizado com segurança como identificador PostgreSQL.
+
+A relação \cod{public.participante\_projeto} possui chave primária composta pelos identificadores de participante e projeto. Essa escolha impede que a mesma pessoa receba dois vínculos no mesmo projeto. As duas colunas também são chaves estrangeiras; o papel e a data de associação descrevem o vínculo sem alterar os dados globais da pessoa.
+
+\begin{table}[H]
+\caption{Relações do catálogo global}
+\label{tab:catalogo-global}
+\centering
+\small
+\begin{tabular}{p{0.28\textwidth}p{0.62\textwidth}}
+\toprule
+\textbf{Relação} & \textbf{Conteúdo principal} \\
+\midrule
+\cod{participante} & Identificador, nome, e-mail, nome de usuário, login PostgreSQL e data de criação. \\
+\cod{projeto} & Identificador, nome, descrição, schema, caminho raiz, data de criação e estado ativo. \\
+\cod{participante\_projeto} & Chave composta, papel e data de associação entre participante e projeto. \\
+\bottomrule
+\end{tabular}
+\fonte[Elaborado pelos autores.]
+\end{table}
+
+\subsection{Schema de projeto}
+
+Cada schema operacional contém onze tabelas. \cod{contexto\_projeto} é uma tabela técnica com uma única linha que identifica o projeto dono do schema. Ela ancora as chaves estrangeiras compostas e impede que um contexto seja associado ao catálogo de outro projeto.
+
+As tabelas \cod{status}, \cod{prioridade}, \cod{categoria}, \cod{checkpoint} e \cod{label} implementam os cadastros auxiliares. Status restringe sua etapa a \cod{pending}, \cod{progress} ou \cod{done}. Prioridade exige nível inteiro positivo e único. Checkpoint verifica a ordem entre as datas, enquanto categoria e label aplicam unicidade aos nomes dentro do projeto.
+
+A tabela \cod{tarefa} possui referências obrigatórias para status e prioridade e referências opcionais para categoria, checkpoint e responsável. O campo \cod{id\_projeto} reforça o isolamento e participa da chave estrangeira composta do responsável. Dessa forma, um participante só pode ser atribuído se possuir vínculo com o projeto daquele schema.
+
+Comentários utilizam uma FK composta equivalente para garantir a participação do autor. \cod{embedding\_tarefa} mantém um único vetor por tarefa por meio da restrição de unicidade. \cod{tarefa\_label} e \cod{dependencia\_tarefa} utilizam chaves primárias compostas, evitando a repetição das associações.
+
+\begin{table}[H]
+\caption{Relações existentes em cada schema de projeto}
+\label{tab:relacoes-projeto}
+\centering
+\small
+\begin{tabular}{p{0.28\textwidth}p{0.62\textwidth}}
+\toprule
+\textbf{Relação} & \textbf{Responsabilidade} \\
+\midrule
+\cod{contexto\_projeto} & Identificar tecnicamente o projeto ao qual o schema pertence. \\
+\cod{status} e \cod{prioridade} & Manter as classificações obrigatórias da tarefa. \\
+\cod{categoria}, \cod{checkpoint} e \cod{label} & Manter classificações e agrupamentos opcionais. \\
+\cod{tarefa} & Armazenar a atividade, suas datas, classificações e responsável. \\
+\cod{comentario} & Registrar texto, autor, tarefa e data de criação. \\
+\cod{embedding\_tarefa} & Armazenar vetor, modelo, texto de origem e data de geração. \\
+\cod{tarefa\_label} & Resolver a associação muitos-para-muitos entre tarefa e label. \\
+\cod{dependencia\_tarefa} & Registrar as tarefas bloqueadora e bloqueada. \\
+\bottomrule
+\end{tabular}
+\fonte[Elaborado pelos autores.]
+\end{table}
+
+\subsection{Integridade referencial}
+
+As políticas de exclusão foram definidas conforme o significado dos dados. Status e prioridades utilizados por tarefas empregam \cod{RESTRICT}, pois a tarefa não pode existir sem essas classificações. Categoria e checkpoint usam \cod{SET NULL}: quando um agrupamento opcional é excluído, a atividade permanece cadastrada. Comentários, embeddings, associações de labels e dependências usam \cod{CASCADE}, porque deixam de ter significado quando a tarefa é removida.
+
+\begin{table}[H]
+\caption{Políticas de exclusão do modelo lógico}
+\label{tab:politicas-exclusao}
+\centering
+\small
+\begin{tabular}{p{0.37\textwidth}p{0.16\textwidth}p{0.37\textwidth}}
+\toprule
+\textbf{Referência} & \textbf{Política} & \textbf{Efeito} \\
+\midrule
+Participante ou projeto para vínculo & RESTRICT & Preserva identidades e projetos que ainda estejam associados. \\
+Tarefa para status ou prioridade & RESTRICT & Impede a remoção de classificações obrigatórias em uso. \\
+Tarefa para categoria ou checkpoint & SET NULL & Preserva a tarefa sem o agrupamento opcional. \\
+Tarefa para comentários e relações & CASCADE & Remove registros que dependem diretamente da tarefa. \\
+Label para associação com tarefa & CASCADE & Exclui somente as associações da label removida. \\
+\bottomrule
+\end{tabular}
+\fonte[Elaborado pelos autores.]
+\end{table}
+
+\subsection{Funções, validações e normalização}
+
+A função de provisionamento cria as tabelas no schema indicado e insere os status e prioridades iniciais. Uma validação sincroniza a data de conclusão sempre que a etapa do status muda. Outra validação impede que uma tarefa seja concluída enquanto alguma bloqueadora estiver aberta. A validação de dependências utiliza uma consulta recursiva para descobrir se a nova tarefa produziria um caminho de volta à origem, um bloqueio transacional por projeto evita ciclos criados por operações concorrentes.
+
+O modelo evita grupos repetitivos e separa atributos que descrevem objetos diferentes. As relações associativas eliminam campos multivalorados, e os atributos não-chave dependem de suas respectivas chaves. Assim, o conjunto foi organizado até a terceira forma normal. Duas redundâncias são deliberadas: \cod{id\_projeto} reforça a integridade entre schemas e catálogo, e \cod{texto\_origem} permite detectar embeddings desatualizados mesmo quando a tarefa é modificada diretamente por SQL.

@@ -1,0 +1,10 @@
+\section{Considerações finais}
+\label{sec:consideracoes-finais}
+
+O desenvolvimento do \workflowcli\ permitiu aplicar os conceitos de modelagem conceitual, transformação para o modelo lógico, definição de restrições e uso de consultas agregadas em um sistema completo. A separação entre catálogo global e schemas de projeto preserva a reutilização das identidades e, ao mesmo tempo, estabelece um limite explícito entre os dados operacionais de cada projeto.
+
+As regras de integridade foram distribuídas de acordo com sua responsabilidade. A interface orienta o usuário e apresenta mensagens de validação; os serviços coordenam acesso e transações; e o banco protege referências, exclusões, conclusão e dependências. Essa combinação mantém a consistência mesmo quando as operações envolvem várias tabelas ou são executadas fora da tela principal.
+
+Os três relatórios oferecem uma visão resumida das entregas, do estado atual e das tarefas em aberto. A integração com embeddings amplia essa análise ao localizar tarefas semanticamente próximas, sem modificar registros automaticamente. Dessa forma, a inteligência artificial foi incorporada como recurso de apoio e permaneceu subordinada às regras relacionais e à decisão humana.
+
+O resultado final atende ao domínio proposto e aos requisitos de manutenção, consulta, visualização, administração e integração com IA. Como evolução, o sistema poderia receber histórico de atribuições, permissões por papel, migrações formais de schema e uma camada de sincronização remota. Essas possibilidades não alteram o objetivo alcançado nesta versão: oferecer uma base consistente e uma interface prática para organizar o trabalho de pequenas equipes.

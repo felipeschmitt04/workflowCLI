@@ -1,0 +1,20 @@
+{
+  "marker": "workflowcli:demo:relatorios:v1",
+  "people": ["Ana Souza", "Bruno Lima", "Carla Martins", "Diego Alves"],
+  "keys": ["ana", "bruno", "carla", "diego"],
+  "titles": [
+    "Modelar participantes e projetos", "Criar tabelas e chaves estrangeiras",
+    "Configurar PostgreSQL no Docker", "Implementar cadastro de participantes",
+    "Implementar cadastro de tarefas", "Criar filtro de tarefas por status",
+    "Validar prioridades do projeto", "Configurar datas brasileiras", "Documentar consultas SQL",
+    "Integrar busca de tarefas semelhantes", "Corrigir validação de formulário", "Revisar mensagens de erro",
+    "Implementar relatório de conclusões", "Ajustar gráfico de distribuição", "Revisar carga por responsável",
+    "Melhorar navegação por teclado", "Organizar guia de apresentação", "Validar filtros por período",
+    "Preparar exemplos de JOIN", "Revisar integridade referencial", "Concluir edição de projetos",
+    "Adicionar exclusão de projetos", "Criar carga inicial do sistema", "Implementar limpeza das tabelas",
+    "Atualizar diagrama conceitual", "Atualizar diagrama lógico", "Finalizar relatório acadêmico",
+    "Ensaiar apresentação do sistema", "Conferir instalação em ambiente limpo", "Revisar documentação de entrega"
+  ],
+  "owners": [0,0,0,0,1,1,1,2,2,3,0,null,0,0,0,1,1,2,3,null,0,0,0,1,1,2,2,3,null,null],
+  "priorities": [2,1,2,0,1,0,2,0,1,2,1,0,2,2,1,1,0,2,1,0,2,2,2,1,1,2,0,1,2,0]
+}

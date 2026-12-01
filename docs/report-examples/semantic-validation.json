@@ -1,0 +1,221 @@
+{
+  "generated_at": "2026-11-21T19:38:45.410222+00:00",
+  "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "model_key": "onnx-q:paraphrase-multilingual-MiniLM-L12-v2:v1",
+  "dimensions": 384,
+  "allow_download": false,
+  "sample_tasks": 24,
+  "sample_topics": 8,
+  "top1_same_topic": 7,
+  "top3_contains_same_topic": 8,
+  "cases": [
+    {
+      "query": "Implementar login de usuários",
+      "group": "acesso",
+      "top3": [
+        {
+          "title": "Criar autenticação com credenciais",
+          "group": "acesso",
+          "score": 0.6316945704873091
+        },
+        {
+          "title": "Desenvolver tela de entrada",
+          "group": "acesso",
+          "score": 0.5919909886700949
+        },
+        {
+          "title": "Recuperar senha esquecida",
+          "group": "recuperacao_senha",
+          "score": 0.5809728368922934
+        }
+      ],
+      "same_group_at_1": true,
+      "same_group_in_top3": true
+    },
+    {
+      "query": "Recuperar senha esquecida",
+      "group": "recuperacao_senha",
+      "top3": [
+        {
+          "title": "Implementar login de usuários",
+          "group": "acesso",
+          "score": 0.5809728368922934
+        },
+        {
+          "title": "Implementar redefinição de senha",
+          "group": "recuperacao_senha",
+          "score": 0.5654542133621947
+        },
+        {
+          "title": "Restaurar acesso à conta",
+          "group": "recuperacao_senha",
+          "score": 0.5528172350239727
+        }
+      ],
+      "same_group_at_1": false,
+      "same_group_in_top3": true
+    },
+    {
+      "query": "Relatório de tarefas concluídas",
+      "group": "relatorios",
+      "top3": [
+        {
+          "title": "Consultar totais de conclusões",
+          "group": "relatorios",
+          "score": 0.666594177481708
+        },
+        {
+          "title": "Exibir produtividade da equipe",
+          "group": "relatorios",
+          "score": 0.628931444361244
+        },
+        {
+          "title": "Implementar upload de arquivos",
+          "group": "anexos",
+          "score": 0.5693499066215963
+        }
+      ],
+      "same_group_at_1": true,
+      "same_group_in_top3": true
+    },
+    {
+      "query": "Criar backup automático do PostgreSQL",
+      "group": "backup",
+      "top3": [
+        {
+          "title": "Proteger os dados contra perda",
+          "group": "backup",
+          "score": 0.6681932251232932
+        },
+        {
+          "title": "Agendar cópia de segurança da base",
+          "group": "backup",
+          "score": 0.5352540853510608
+        },
+        {
+          "title": "Detectar bloqueios circulares",
+          "group": "dependencias",
+          "score": 0.3813461665322605
+        }
+      ],
+      "same_group_at_1": true,
+      "same_group_in_top3": true
+    },
+    {
+      "query": "Ajustar as cores da interface",
+      "group": "aparencia",
+      "top3": [
+        {
+          "title": "Personalizar tema visual",
+          "group": "aparencia",
+          "score": 0.6453529063132507
+        },
+        {
+          "title": "Revisar contraste da TUI",
+          "group": "aparencia",
+          "score": 0.6357911400180766
+        },
+        {
+          "title": "Desenvolver tela de entrada",
+          "group": "acesso",
+          "score": 0.3204108518648294
+        }
+      ],
+      "same_group_at_1": true,
+      "same_group_in_top3": true
+    },
+    {
+      "query": "Impedir ciclos entre tarefas",
+      "group": "dependencias",
+      "top3": [
+        {
+          "title": "Detectar bloqueios circulares",
+          "group": "dependencias",
+          "score": 0.7689547302434603
+        },
+        {
+          "title": "Validar grafo de dependências",
+          "group": "dependencias",
+          "score": 0.630048981252212
+        },
+        {
+          "title": "Consultar totais de conclusões",
+          "group": "relatorios",
+          "score": 0.40196076282265847
+        }
+      ],
+      "same_group_at_1": true,
+      "same_group_in_top3": true
+    },
+    {
+      "query": "Anexar documentos às tarefas",
+      "group": "anexos",
+      "top3": [
+        {
+          "title": "Adicionar comprovantes à atividade",
+          "group": "anexos",
+          "score": 0.735724305133451
+        },
+        {
+          "title": "Implementar upload de arquivos",
+          "group": "anexos",
+          "score": 0.6705324891404001
+        },
+        {
+          "title": "Relatório de tarefas concluídas",
+          "group": "relatorios",
+          "score": 0.5230824707497095
+        }
+      ],
+      "same_group_at_1": true,
+      "same_group_in_top3": true
+    },
+    {
+      "query": "Avisar sobre prazos próximos",
+      "group": "notificacoes",
+      "top3": [
+        {
+          "title": "Notificar entregas atrasadas",
+          "group": "notificacoes",
+          "score": 0.7368884988878375
+        },
+        {
+          "title": "Criar lembretes de vencimento",
+          "group": "notificacoes",
+          "score": 0.6690984248286862
+        },
+        {
+          "title": "Relatório de tarefas concluídas",
+          "group": "relatorios",
+          "score": 0.4961097512801835
+        }
+      ],
+      "same_group_at_1": true,
+      "same_group_in_top3": true
+    }
+  ],
+  "limitations": {
+    "opposite_intent_cosine": 0.6977798280407843,
+    "different_topic_cosine": 0.24212042867703334,
+    "note": "Proximidade temática não confirma duplicidade ou intenção equivalente. Amostra pequena, sem limiar calibrado."
+  },
+  "postgres": {
+    "passed": true,
+    "indexed": 24,
+    "cached_search_inference_calls": 0,
+    "maximum_python_sql_score_error": 4.43999284005514e-08,
+    "checks": [
+      "source_text",
+      "384_dimensions",
+      "unit_norm",
+      "descending_cosine",
+      "exclude_self",
+      "top_10",
+      "reuse_cache",
+      "project_isolation",
+      "invalidate_edited_text",
+      "regenerate_only_changed",
+      "manual_generate_delete"
+    ]
+  }
+}

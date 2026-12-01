@@ -1,0 +1,145 @@
+\section{Consultas de sumarização e visualizações}
+\label{sec:consultas}
+
+Foram elaboradas três consultas de sumarização para acompanhar aspectos distintos do projeto. Cada consulta envolve no mínimo três tabelas, projeta mais de uma coluna e utiliza a função de agregação \cod{COUNT}. O cálculo é realizado pelo PostgreSQL, e as mesmas linhas retornadas são apresentadas na tabela e no gráfico da interface.
+
+As amostras desta seção foram produzidas com seis tarefas fictícias em um banco temporário. Duas estavam concluídas no mês de outubro de 2026 e quatro permaneciam abertas. Esse conjunto reduzido facilita a conferência manual das contagens e não contém dados pessoais ou registros da base utilizada pelo usuário.
+
+\subsection{Tarefas concluídas por responsável}
+
+O objetivo da primeira consulta é contar as tarefas atualmente concluídas em um período escolhido, agrupando-as pelo responsável atual. Participam as tabelas \cod{tarefa}, \cod{status} e \cod{public.participante}. A junção com status permite selecionar apenas a etapa \cod{done}; o \cod{LEFT JOIN} com participante mantém no resultado as tarefas que não possuem responsável.
+
+O intervalo de datas é semiaberto: a data inicial é incluída e o limite final corresponde ao início do dia seguinte à data final informada. Dessa forma, todas as conclusões do último dia são consideradas, independentemente do horário.
+
+\begin{codigo}{SQL}{Consulta de tarefas concluídas por responsável}
+SELECT CASE WHEN u.id_participante IS NULL THEN 'Sem responsável'
+            ELSE u.nome || ' (#' || u.id_participante || ')' END AS responsavel,
+       COUNT(*) AS concluidas
+FROM {tarefa} AS t
+JOIN {status} AS s ON s.id_status = t.id_status
+LEFT JOIN public.participante AS u ON u.id_participante = t.id_responsavel
+WHERE t.id_projeto = %s
+  AND s.etapa = 'done'
+  AND t.concluida_em >= %s
+  AND t.concluida_em < %s
+GROUP BY u.id_participante, u.nome
+ORDER BY concluidas DESC, responsavel ASC;
+\end{codigo}
+
+\begin{table}[H]
+\caption{Tarefas concluídas por responsável entre 01/10/2026 e 31/10/2026}
+\label{tab:resultado-concluidas}
+\centering
+\begin{tabular}{lr}
+\toprule
+\textbf{Responsável} & \textbf{Concluídas} \\
+\midrule
+Ana (\#2) & 1 \\
+Bruno (\#3) & 1 \\
+\bottomrule
+\end{tabular}
+\fonte[Resultado da consulta executada no PostgreSQL.]
+\end{table}
+
+\begin{figure}[H]
+\caption{Tarefas concluídas por responsável no período analisado}
+\label{fig:grafico-concluidas}
+\centering
+\includegraphics[width=0.78\textwidth]{report-examples/completed.png}
+\fonte[Elaborado pelos autores.  a partir do resultado da consulta.]
+\end{figure}
+
+Na amostra, Ana e Bruno possuem uma conclusão cada, totalizando duas tarefas no período. O resultado não indica diferença de volume entre os responsáveis, mas demonstra como a consulta permite acompanhar entregas e identificar participantes com maior número de conclusões em bases maiores.
+
+\subsection{Distribuição por status e prioridade}
+
+A segunda consulta representa o estado atual do projeto. As tarefas são agrupadas pela combinação de status e prioridade, permitindo observar a composição do estoque de trabalho. As tabelas envolvidas são \cod{tarefa}, \cod{status} e \cod{prioridade}. Não existe filtro temporal, pois o objetivo é apresentar a situação no momento da execução.
+
+Labels não são incluídas na junção. Como uma tarefa pode possuir várias labels, essa associação multiplicaria linhas antes da agregação e produziria contagens incorretas. Status e prioridade são obrigatórios, portanto cada tarefa contribui para exatamente um grupo.
+
+\begin{codigo}{SQL}{Consulta de distribuição por status e prioridade}
+SELECT s.nome AS status, p.nome AS prioridade, COUNT(*) AS tarefas
+FROM {tarefa} AS t
+JOIN {status} AS s ON s.id_status = t.id_status
+JOIN {prioridade} AS p ON p.id_prioridade = t.id_prioridade
+WHERE t.id_projeto = %s
+GROUP BY s.id_status, s.nome, p.id_prioridade, p.nome, p.nivel
+ORDER BY tarefas DESC, s.nome ASC, p.nivel DESC, p.nome ASC;
+\end{codigo}
+
+\begin{table}[H]
+\caption{Distribuição de tarefas por status e prioridade}
+\label{tab:resultado-distribuicao}
+\centering
+\begin{tabular}{llr}
+\toprule
+\textbf{Status} & \textbf{Prioridade} & \textbf{Tarefas} \\
+\midrule
+Pendente & Baixa & 2 \\
+Concluída & Alta & 1 \\
+Concluída & Média & 1 \\
+Em andamento & Média & 1 \\
+Pendente & Alta & 1 \\
+\bottomrule
+\end{tabular}
+\fonte[Resultado da consulta executada no PostgreSQL.]
+\end{table}
+
+\begin{figure}[H]
+\caption{Distribuição de tarefas por status e prioridade}
+\label{fig:grafico-distribuicao}
+\centering
+\includegraphics[width=0.78\textwidth]{report-examples/distribution.png}
+\fonte[Elaborado pelos autores.  a partir do resultado da consulta.]
+\end{figure}
+
+As cinco linhas representam seis tarefas. O maior grupo contém duas tarefas pendentes de prioridade baixa; os demais possuem uma tarefa cada. Além de evidenciar estados predominantes, a combinação das duas dimensões permite diferenciar uma concentração comum de tarefas pendentes da presença de itens pendentes com prioridade alta.
+
+\subsection{Tarefas em aberto por responsável e prioridade}
+
+A terceira consulta conta tarefas pendentes ou em andamento por responsável e prioridade. A contagem representa a quantidade de tarefas, não horas estimadas ou complexidade. São utilizadas \cod{tarefa}, \cod{public.participante}, \cod{prioridade} e \cod{status}. O \cod{LEFT JOIN} preserva os itens sem responsável, enquanto o filtro de etapa exclui tarefas já concluídas.
+
+O agrupamento inclui o identificador do participante, evitando que pessoas homônimas sejam reunidas em uma única linha. O nível da prioridade participa da ordenação para que grupos com a mesma contagem mantenham uma sequência coerente.
+
+\begin{codigo}{SQL}{Consulta de tarefas em aberto por responsável e prioridade}
+SELECT CASE WHEN u.id_participante IS NULL THEN 'Sem responsável'
+            ELSE u.nome || ' (#' || u.id_participante || ')' END AS responsavel,
+       p.nome AS prioridade, COUNT(*) AS tarefas_em_aberto
+FROM {tarefa} AS t
+LEFT JOIN public.participante AS u ON u.id_participante = t.id_responsavel
+JOIN {prioridade} AS p ON p.id_prioridade = t.id_prioridade
+JOIN {status} AS s ON s.id_status = t.id_status
+WHERE t.id_projeto = %s AND s.etapa IN ('pending', 'progress')
+GROUP BY u.id_participante, u.nome, p.id_prioridade, p.nome, p.nivel
+ORDER BY tarefas_em_aberto DESC, responsavel ASC, p.nivel DESC, p.nome ASC;
+\end{codigo}
+
+\begin{table}[H]
+\caption{Tarefas em aberto por responsável e prioridade}
+\label{tab:resultado-carga}
+\centering
+\begin{tabular}{llr}
+\toprule
+\textbf{Responsável} & \textbf{Prioridade} & \textbf{Tarefas em aberto} \\
+\midrule
+Ana (\#2) & Baixa & 2 \\
+Bruno (\#3) & Média & 1 \\
+Sem responsável & Alta & 1 \\
+\bottomrule
+\end{tabular}
+\fonte[Resultado da consulta executada no PostgreSQL.]
+\end{table}
+
+\begin{figure}[H]
+\caption{Tarefas em aberto por responsável e prioridade}
+\label{fig:grafico-carga}
+\centering
+\includegraphics[width=0.78\textwidth]{report-examples/workload.png}
+\fonte[Elaborado pelos autores.  a partir do resultado da consulta.]
+\end{figure}
+
+Ana concentra duas tarefas em aberto de prioridade baixa e Bruno possui uma de prioridade média. O item de prioridade alta sem responsável merece atenção, pois representa uma atividade urgente ainda não atribuída. A consulta auxilia a redistribuição do trabalho, mas sua leitura deve considerar que tarefas podem possuir níveis diferentes de esforço.
+
+\subsection{Síntese das consultas}
+
+As três consultas oferecem perspectivas complementares. A primeira observa entregas em um intervalo; a segunda descreve a composição atual do projeto; e a terceira destaca o trabalho ainda aberto e sua distribuição. Todas podem ser executadas no módulo Relatórios. Quando o usuário troca de projeto, os resultados anteriores são descartados e as consultas passam a utilizar o novo schema ativo.

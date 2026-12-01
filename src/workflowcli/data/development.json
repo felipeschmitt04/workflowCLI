@@ -1,0 +1,206 @@
+{
+  "people": [
+    ["Ana Souza", "ana.souza", "desenvolvedor"],
+    ["Bruno Lima", "bruno.lima", "desenvolvedor"],
+    ["Carla Martins", "carla.martins", "desenvolvedor"],
+    ["Diego Alves", "diego.alves", "gestor"],
+    ["Eduardo Costa", "eduardo.costa", "desenvolvedor"],
+    ["Fernanda Rocha", "fernanda.rocha", "desenvolvedor"],
+    ["Gabriel Nunes", "gabriel.nunes", "desenvolvedor"],
+    ["Helena Ribeiro", "helena.ribeiro", "colaborador"]
+  ],
+  "modules": [
+    {
+      "category": "Arquitetura", "checkpoint": "Fundação da aplicação", "label": "Arquitetura", "color": "#89B4FA", "kind": "Backend",
+      "review": "A interface deve chamar o serviço; SQL e transações precisam ficar fora dos widgets.",
+      "tasks": [
+        ["Definir o recorte local do workflowCLI", "Delimitar projetos, participantes, tarefas, relatórios e busca semântica para a entrega acadêmica."],
+        ["Separar interface, serviços e repositórios", "Organizar as dependências para que validações não sejam repetidas nos eventos da TUI."],
+        ["Organizar o pacote Python em src", "Configurar a descoberta de módulos e o comando workflowcli na instalação do pacote."],
+        ["Carregar a configuração de conexão pelo ambiente", "Montar a conexão PostgreSQL sem incluir credenciais no código-fonte."],
+        ["Ler o arquivo .env da pasta de trabalho", "Localizar as variáveis no diretório atual ou em seus pais, respeitando os valores exportados."],
+        ["Centralizar os limites das transações", "Garantir commit somente após o sucesso da operação e rollback quando ocorrer uma falha SQL."],
+        ["Revisar os acoplamentos entre os módulos", "Identificar consultas repetidas e dependências da camada de apresentação nos serviços."],
+        ["Explicar o caminho de uma operação de cadastro", "Descrever como um clique chega ao serviço, ao repositório e à conexão PostgreSQL."],
+        ["Preparar um roteiro de leitura do código", "Indicar os módulos essenciais para compreender a arquitetura durante a apresentação."],
+        ["Registrar critérios para futuras integrações", "Documentar como avaliar Git e GitHub depois da entrega, mantendo o recorte atual bem definido."]
+      ]
+    },
+    {
+      "category": "Banco de dados", "checkpoint": "Modelo relacional e integridade", "label": "PostgreSQL", "color": "#74C7EC", "kind": "Backend",
+      "review": "Conferir PKs, FKs e ON DELETE; uma falha precisa desfazer toda a operação sem afetar outros schemas.",
+      "tasks": [
+        ["Modelar o catálogo de participantes e projetos", "Definir identidades globais e o relacionamento de associação entre pessoas e projetos."],
+        ["Criar o schema operacional de cada projeto", "Provisionar tabelas isoladas para tarefas, cadastros, comentários, dependências e vetores."],
+        ["Definir as chaves estrangeiras compostas", "Impedir que responsáveis e autores pertençam a um projeto diferente daquele da tarefa."],
+        ["Instalar a extensão pgvector pelo DDL", "Disponibilizar o tipo vector antes da criação da tabela de embeddings."],
+        ["Sincronizar a data de conclusão por trigger", "Preencher a conclusão quando o status entrar na etapa done e limpá-la ao reabrir a tarefa."],
+        ["Aplicar atualizações de estrutura de forma repetível", "Executar o provisionamento novamente sem duplicar tabelas, prioridades ou status básicos."],
+        ["Revisar os planos das consultas de listagem", "Analisar o custo dos JOINs usados para exibir responsáveis, labels e prioridades."],
+        ["Conferir os índices das chaves de associação", "Revisar buscas por projeto e tarefa com uma carga maior de registros."],
+        ["Documentar os efeitos de SET NULL e CASCADE", "Relacionar cada regra de exclusão ao comportamento observado na aplicação."],
+        ["Preparar exemplos de rollback para a banca", "Escolher violações de integridade que mostrem a preservação dos dados após uma operação recusada."]
+      ]
+    },
+    {
+      "category": "Projetos e contexto", "checkpoint": "Abertura e recuperação de projetos", "label": "Contexto", "color": "#B4BEFE", "kind": "Backend",
+      "review": "O marcador deve guardar apenas ID e schema; sempre conferir associação, projeto ativo e nome físico antes da consulta.",
+      "tasks": [
+        ["Criar o assistente de inicialização do projeto", "Solicitar nome, descrição, schema e dados do participante durante a primeira execução."],
+        ["Gravar o marcador local de contexto", "Persistir a referência do projeto de forma atômica sem armazenar senhas ou tokens."],
+        ["Localizar o projeto nos diretórios pais", "Permitir abrir o workflowCLI a partir de subpastas do mesmo projeto."],
+        ["Validar o acesso pelo usuário PostgreSQL", "Relacionar session_user à identidade cadastrada e aos vínculos ativos do projeto."],
+        ["Implementar edição de nome e descrição do projeto", "Atualizar os dados de apresentação sem modificar o identificador nem o schema físico."],
+        ["Excluir um projeto com confirmação explícita", "Remover seu schema e vínculos em transação, preservando os demais projetos e as pessoas."],
+        ["Revisar a recuperação de marcadores ausentes", "Conferir a reconstrução do contexto quando a pasta já está cadastrada no banco."],
+        ["Ensaiar a abertura depois de remover as tabelas", "Verificar o assistente automático e o cancelamento sem sobrescrever o marcador anterior."],
+        ["Documentar o comportamento de projetos inativos", "Explicar por que um projeto inativo não aparece na seleção nem aceita operações."],
+        ["Organizar exemplos de troca entre projetos", "Preparar duas pastas para demonstrar a seleção do schema e o isolamento das tarefas."]
+      ]
+    },
+    {
+      "category": "Participantes e equipe", "checkpoint": "Gestão da equipe", "label": "Equipe", "color": "#F5C2E7", "kind": "Backend",
+      "review": "Desvincular não exclui a pessoa do catálogo; a identidade em uso e participantes com tarefas precisam permanecer protegidos.",
+      "tasks": [
+        ["Listar os membros associados ao projeto", "Consultar nome, e-mail e papel usando o relacionamento participante_projeto."],
+        ["Cadastrar uma pessoa e vinculá-la à equipe", "Criar identidade global e associação na mesma transação."],
+        ["Vincular um participante já cadastrado", "Reutilizar a identidade existente sem duplicar e-mail ou nome de usuário."],
+        ["Editar os dados cadastrais do participante", "Alterar nome, e-mail e usuário preservando o vínculo com o login PostgreSQL."],
+        ["Alterar o papel de um membro do projeto", "Permitir gestor, desenvolvedor e colaborador com validação dos valores aceitos."],
+        ["Proteger a remoção de participantes vinculados", "Recusar exclusões que deixariam tarefas ou comentários sem seus responsáveis e autores."],
+        ["Revisar mensagens de conflito de e-mail", "Apresentar um erro compreensível e manter o formulário preenchido quando houver duplicidade."],
+        ["Conferir o catálogo global com equipes maiores", "Revisar a seleção entre membros do projeto e pessoas disponíveis para vinculação."],
+        ["Documentar identidade e papel no projeto", "Distinguir autenticação PostgreSQL de informação de negócio sobre a atuação da pessoa."],
+        ["Preparar exemplos de uma pessoa em dois projetos", "Demonstrar o reaproveitamento da identidade global com papéis diferentes por associação."]
+      ]
+    },
+    {
+      "category": "Tarefas", "checkpoint": "Fluxo principal de trabalho", "label": "Tarefas", "color": "#A6E3A1", "kind": "Interface",
+      "review": "Conferir o texto salvo por outra conexão e preservar categoria, checkpoint e responsável ao editar o formulário.",
+      "tasks": [
+        ["Implementar o formulário de criação de tarefas", "Cadastrar título, descrição, prioridade, status, prazo e associações opcionais."],
+        ["Consultar as tarefas do schema selecionado", "Exibir uma linha por tarefa com responsável, etapa e dados dos cadastros associados."],
+        ["Editar a tarefa sem perder suas associações", "Manter os valores opcionais ao abrir o formulário e salvar somente os campos informados."],
+        ["Confirmar a exclusão da tarefa selecionada", "Mostrar o título antes de remover a tarefa e suas relações dependentes."],
+        ["Adicionar filtros por etapa do fluxo", "Separar pendentes, em andamento e concluídas usando a etapa estável do status."],
+        ["Buscar tarefas por texto e label", "Filtrar título, descrição, responsável e nomes das labels sem exigir correspondência exata."],
+        ["Revisar a leitura de descrições extensas", "Conferir quebra de linhas e rolagem ao consultar tarefas com mais contexto."],
+        ["Conferir prazos inválidos no formulário", "Manter os dados digitados e explicar datas impossíveis no formato brasileiro."],
+        ["Refinar os textos dos estados vazios", "Orientar a criação da primeira tarefa e a limpeza de filtros sem resultados."],
+        ["Preparar exemplos de reabertura de tarefas", "Mostrar como o status altera a data de conclusão e os totais dos relatórios."]
+      ]
+    },
+    {
+      "category": "Cadastros auxiliares", "checkpoint": "Organização dos cadastros", "label": "Cadastros", "color": "#94E2D5", "kind": "Interface",
+      "review": "Evitar nomes e níveis duplicados e explicar o impacto da exclusão antes de remover um cadastro utilizado pelas tarefas.",
+      "tasks": [
+        ["Implementar o cadastro de categorias", "Criar, consultar, editar e excluir categorias preservando as tarefas relacionadas."],
+        ["Implementar checkpoints com período opcional", "Organizar entregas com descrição, início e fim, validando a ordem das datas."],
+        ["Cadastrar status com uma etapa estável", "Permitir nomes personalizados sem depender do texto para reconhecer uma conclusão."],
+        ["Cadastrar prioridades com nível de urgência", "Validar inteiros positivos e manter níveis únicos para ordenar a importância das tarefas."],
+        ["Cadastrar labels com cores hexadecimais", "Validar o formato da cor e apresentar uma prévia no formulário."],
+        ["Reconciliar tarefas ao alterar a etapa do status", "Atualizar datas de conclusão na mesma transação da mudança de classificação."],
+        ["Revisar o contraste das labels coloridas", "Conferir legibilidade das marcações nos seis temas e em linhas selecionadas."],
+        ["Conferir a edição de períodos dos checkpoints", "Validar datas vazias, inversão de intervalo e manutenção dos vínculos existentes."],
+        ["Organizar um vocabulário de categorias da equipe", "Definir nomes úteis para separar arquitetura, banco, interface e qualidade."],
+        ["Documentar a diferença entre categoria e label", "Explicar a categoria única e a associação de várias labels à mesma tarefa."]
+      ]
+    },
+    {
+      "category": "Comentários e dependências", "checkpoint": "Colaboração e bloqueios", "label": "Relações", "color": "#FAB387", "kind": "Backend",
+      "review": "Um comentário só pode ser alterado ; uma nova dependência nunca pode fechar um ciclo no grafo.",
+      "tasks": [
+        ["Adicionar comentários aos detalhes da tarefa", "Exibir autor, data e texto completo para acompanhar decisões e impedimentos."],
+        ["Restringir a edição de comentários ao autor", "Usar a identidade da sessão em vez de aceitar um autor informado pelo formulário."],
+        ["Associar e trocar labels de uma tarefa", "Permitir várias marcações sem duplicar a chave composta da relação."],
+        ["Registrar qual tarefa bloqueia outra", "Apresentar direção da dependência e permitir editar ou remover a ligação."],
+        ["Impedir ciclos indiretos entre tarefas", "Percorrer caminhos com consulta recursiva antes de inserir ou alterar uma dependência."],
+        ["Serializar alterações concorrentes no grafo", "Usar advisory lock para que duas conexões não criem bloqueios circulares ao mesmo tempo."],
+        ["Revisar as mensagens de dependência duplicada", "Explicar uma relação já existente sem perder a seleção feita no formulário."],
+        ["Conferir comentários longos no painel de leitura", "Verificar a rolagem e a preservação de acentos, aspas e quebras de linha."],
+        ["Preparar um exemplo de bloqueio entre módulos", "Demonstrar que o relatório depende dos dados e que os dados dependem do modelo."],
+        ["Documentar a consulta recursiva de prevenção de ciclos", "Explicar o caminho percorrido, a exclusão da aresta anterior e o papel da transação."]
+      ]
+    },
+    {
+      "category": "Relatórios", "checkpoint": "Indicadores do projeto", "label": "Relatórios", "color": "#F9E2AF", "kind": "Backend",
+      "review": "Tabela e gráfico precisam usar as mesmas linhas; relações de labels e comentários não podem multiplicar a contagem de tarefas.",
+      "tasks": [
+        ["Consultar conclusões por responsável e período", "Agrupar tarefas concluídas com JOIN e COUNT, respeitando o intervalo informado."],
+        ["Consultar a distribuição por status e prioridade", "Contar todas as tarefas pela situação atual usando pelo menos três tabelas."],
+        ["Consultar as tarefas em aberto de cada participante", "Agrupar pendentes e em andamento por responsável e prioridade, incluindo tarefas sem responsável."],
+        ["Representar os resultados em gráficos de barras", "Usar os mesmos grupos e totais da tabela sem realizar uma segunda consulta."],
+        ["Tratar o último dia do período corretamente", "Aplicar limite superior exclusivo no dia seguinte para incluir todas as conclusões do intervalo."],
+        ["Apresentar datas brasileiras nos relatórios", "Exibir e interpretar dia, mês e ano sem mudar o armazenamento de datas no PostgreSQL."],
+        ["Revisar relatórios com uma equipe maior", "Conferir legibilidade de nomes, categorias de prioridade e o grupo sem responsável."],
+        ["Conferir gráficos em terminais estreitos", "Verificar o empilhamento dos painéis e o acesso às colunas com rolagem."],
+        ["Organizar exemplos comentados das consultas SQL", "Explicar JOIN, GROUP BY, COUNT e filtros a partir dos dados do próprio projeto."],
+        ["Preparar perguntas sobre os totais dos indicadores", "Revisar a diferença entre situação atual, data de conclusão e histórico de produtividade."]
+      ]
+    },
+    {
+      "category": "Busca semântica", "checkpoint": "Embeddings e tarefas semelhantes", "label": "Semântica", "color": "#CBA6F7", "kind": "Backend",
+      "review": "Conferir origem do texto, modelo e 384 dimensões; semelhança temática não garante duplicidade nem intenção equivalente.",
+      "tasks": [
+        ["Preparar o modelo multilíngue de embeddings", "Executar inferência local com ONNX e manter o modelo em cache para uso offline."],
+        ["Gerar o vetor a partir do título e descrição", "Combinar os textos de forma estável e armazenar a origem junto do embedding."],
+        ["Persistir os embeddings com pgvector", "Manter um vetor por tarefa e registrar modelo, dimensões e data de geração."],
+        ["Ordenar tarefas pela similaridade de cosseno", "Retornar até dez vizinhos do mesmo projeto, excluindo a tarefa consultada."],
+        ["Invalidar o cache quando o texto for editado", "Desconsiderar vetores cuja origem não corresponda ao conteúdo atual da tarefa."],
+        ["Executar inferência fora da transação de leitura", "Liberar o banco durante o processamento e revalidar o texto antes de persistir o vetor."],
+        ["Revisar exemplos de intenções opostas na busca", "Comparar tarefas sobre adicionar e remover uma funcionalidade para explicar os limites do cosseno."],
+        ["Conferir a geração manual e a remoção de vetores", "Preservar tarefas ao remover embeddings e impedir a exclusão de uma versão regenerada."],
+        ["Organizar pares de tarefas com descrições equivalentes", "Preparar exemplos em português que permitam observar a proximidade semântica na apresentação."],
+        ["Documentar o primeiro download do modelo local", "Explicar a preparação inicial, o tamanho do cache e o funcionamento sem internet depois dela."]
+      ]
+    },
+    {
+      "category": "Interface e aparência", "checkpoint": "Acabamento da TUI", "label": "TUI", "color": "#F38BA8", "kind": "Interface",
+      "review": "Conferir foco, hover e redimensionamento; o conteúdo deve aparecer completo sem depender de passar o mouse na tabela.",
+      "tasks": [
+        ["Criar a navegação principal por abas", "Organizar tarefas, projetos, equipe, cadastros, relatórios e configurações."],
+        ["Animar o nome workflowCLI na abertura da TUI", "Fazer as letras percorrerem trajetórias curvas e se reunirem no nome da aplicação."],
+        ["Disponibilizar efeitos de animação nas configurações", "Permitir escolher o efeito, visualizar a prévia e desabilitar a abertura animada."],
+        ["Criar temas com paletas predefinidas", "Aplicar cores coerentes nos fundos, textos, campos e ações da interface."],
+        ["Estabilizar as larguras das tabelas", "Calcular as colunas antes da primeira renderização para evitar conteúdo cortado ao sair do hover."],
+        ["Corrigir o desenho dos botões com foco e hover", "Manter fundo estável e remover linhas e estilos que interferem no texto dos botões."],
+        ["Revisar espaçamentos nas telas de configuração", "Separar rótulos, seletores, campos e botões sem perder acesso em terminais baixos."],
+        ["Conferir o contraste nos seis temas disponíveis", "Comparar campos, tabelas, mensagens de erro e labels com cada paleta."],
+        ["Preparar atalhos para a demonstração sem mouse", "Organizar uma sequência de navegação por teclado entre as ações principais."],
+        ["Revisar o acabamento no terminal da apresentação", "Conferir fonte, suporte a cores, animação e dimensões com o ambiente que será usado na banca."]
+      ]
+    },
+    {
+      "category": "Administração e infraestrutura", "checkpoint": "Preparação do ambiente", "label": "Infraestrutura", "color": "#89DCEB", "kind": "Backend",
+      "review": "Preparação e remoção exigem permissão administrativa; usar um banco exclusivo e confirmação exata nas operações destrutivas.",
+      "tasks": [
+        ["Subir o PostgreSQL com Docker Compose", "Configurar volume persistente, healthcheck e exposição da porta apenas na máquina local."],
+        ["Preparar as tabelas a partir de um banco vazio", "Executar o DDL do catálogo e provisionar os schemas registrados de forma repetível."],
+        ["Disponibilizar a administração sem projeto aberto", "Permitir acessar preparação, inventário e carga mesmo quando ainda não existir marcador."],
+        ["Confirmar a remoção global das tabelas", "Exigir o nome exato do database e manter o próprio banco disponível para uma nova preparação."],
+        ["Recusar exclusão quando houver objetos externos", "Usar RESTRICT e rollback para preservar tabelas e views que não pertencem ao workflowCLI."],
+        ["Empacotar o DDL e os dados de exemplo", "Incluir SQL e JSON no wheel para que a instalação funcione fora do repositório."],
+        ["Revisar o inventário do banco nas configurações", "Conferir schema, tabela, contagem e atualização do estado após cada ação administrativa."],
+        ["Ensaiar a instalação em um ambiente Python isolado", "Abrir a TUI e executar consultas reais usando o pacote instalado na versão mínima suportada."],
+        ["Organizar instruções de recuperação do ambiente", "Explicar variáveis, inicialização do Docker e preparação do modelo em uma máquina nova."],
+        ["Preparar a sequência segura de limpeza da demonstração", "Registrar os comandos para remover somente a base de apresentação depois da avaliação."]
+      ]
+    },
+    {
+      "category": "Qualidade e documentação", "checkpoint": "Conferência e apresentação", "label": "Qualidade", "color": "#F2CDCD", "kind": "Documentação",
+      "review": "Usar evidências executadas para explicar o resultado e deixar explícito que a carga é fictícia e não mede trabalho real da equipe.",
+      "tasks": [
+        ["Verificar persistência com duas conexões PostgreSQL", "Confirmar que criação, edição e exclusão se tornam visíveis depois do commit."],
+        ["Conferir o CRUD de todas as tabelas de domínio", "Mapear ações da TUI aos serviços e diferenciar a tabela técnica de contexto."],
+        ["Validar a suíte em databases descartáveis", "Executar integração sem alterar o banco do projeto e remover os bancos temporários ao final."],
+        ["Conferir o conteúdo dos pacotes de distribuição", "Validar a presença dos recursos e impedir a inclusão de arquivos com credenciais."],
+        ["Validar os embeddings com o modelo real", "Comparar rankings em português e distâncias calculadas em Python e PostgreSQL."],
+        ["Registrar as evidências da conferência final", "Guardar totais, versões e resultados de verificações sem incluir senhas nos artefatos."],
+        ["Revisar o relatório acadêmico com a implementação", "Alinhar o texto aos recursos efetivamente entregues e ao recorte sem integrações externas."],
+        ["Atualizar os diagramas com as chaves implementadas", "Representar catálogo global, schemas, cardinalidades e regras de integridade atuais."],
+        ["Ensaiar respostas sobre transações e comunicação SQL", "Explicar placeholders, identificadores, commit, rollback e responsabilidades de cada camada."],
+        ["Organizar a demonstração final do workflowCLI", "Selecionar operações de cadastro, relacionamento, relatório e busca semântica para apresentar em sequência."]
+      ]
+    }
+  ]
+}

@@ -1,137 +1,192 @@
 # 7. Decisões de projeto
 
-## 7.1 PostgreSQL
+Este documento registra as decisões técnicas da versão atual. O objetivo é
+explicar as escolhas que afetam o modelo de dados, a integridade e o
+funcionamento da aplicação.
 
-O PostgreSQL foi escolhido porque atende diretamente ao requisito da
-disciplina e oferece suporte a chaves estrangeiras, restrições, agregações e
-transações necessárias ao sistema.
+## 7.1 PostgreSQL e pgvector
 
-## 7.2 Arquitetura multi-tenant
+O PostgreSQL foi escolhido por oferecer transações, chaves compostas,
+restrições, triggers, consultas recursivas e schemas. A extensão pgvector
+permite armazenar os embeddings no mesmo banco das tarefas e calcular
+distância de cosseno em SQL.
 
-O sistema adotará o padrão **schema-per-project**, em que cada projeto é um
-tenant isolado. O schema `public` funcionará como catálogo central, registrando
-os projetos existentes e o schema correspondente a cada um. Cada schema de
-projeto conterá uma cópia completa das tabelas e dos dados da aplicação,
-exceto o catálogo central, que permanece no schema `public`.
+Manter dados relacionais e vetores no mesmo servidor simplifica o recorte local
+do trabalho e permite aplicar o mesmo isolamento por projeto às duas partes.
 
-Essa abordagem foi escolhida porque os projetos não terão relação entre si.
-Ela permite separar fisicamente os dados por projeto e configurar o contexto da
-aplicação com o `search_path` do PostgreSQL. A pasta de trabalho do projeto
-servirá como ponto de descoberta do contexto, por meio de um marcador local
-que referencia o projeto ou seu schema.
+## 7.2 Isolamento por schema
 
-As identidades dos participantes ficarão no catálogo global e poderão ser
-associadas a vários projetos por meio de uma tabela de relacionamento. Os
-dados operacionais, como tarefas, comentários e labels, permanecerão
-isolados no schema do projeto. Assim, o mesmo participante pode acessar vários
-projetos sem misturar os dados operacionais entre eles.
+Participantes e projetos ficam em `public`, enquanto cada projeto recebe um
+schema próprio. A escolha oferece isolamento explícito dos registros
+operacionais e permite remover um projeto inteiro sem consultar linhas de
+outros projetos.
 
-Para efeitos de demonstração, a criação e a carga podem ser executadas em um
-único schema de projeto. A remoção pode apagar os dados e tabelas desse schema
-ou, quando solicitado, excluir o schema completo e o respectivo registro do
-catálogo.
+O custo é repetir as tabelas por projeto e atualizar todos os schemas quando a
+estrutura evolui. Relatórios entre vários projetos também seriam mais
+complexos. Para o domínio e a escala da aplicação, o isolamento explícito foi
+priorizado.
 
-Nomes de schema serão validados antes de qualquer SQL dinâmico e serão tratados
-como identificadores, não como valores de consulta. O sistema não deverá
-montar comandos de criação ou remoção por concatenação insegura.
+## 7.3 Identidade global e vínculo com projeto
 
-## 7.3 Inicialização pelo comando principal
+Participantes não são duplicados em cada schema. A tabela
+`participante_projeto` resolve a relação muitos-para-muitos e armazena o papel
+da pessoa em cada projeto.
 
-O ponto de entrada será o comando `workflowcli`, executado dentro da pasta de
-um projeto. A pasta funcionará como contexto local da aplicação, de forma
-semelhante ao modo como o Git identifica um repositório a partir de uma pasta
-`.git`.
+O operador local é identificado por `session_user`. Essa associação evita
+guardar senhas na aplicação e permite validar o acesso em cada operação. Ela
+não substitui um sistema completo de autenticação: compartilhar o mesmo login
+PostgreSQL significa compartilhar a mesma identidade para a aplicação.
 
-Na primeira execução, um fluxo guiado solicitará as informações iniciais,
-como nome do projeto, identificador do schema, participante inicial e
-parâmetros de conexão com o PostgreSQL quando ainda não estiverem
-configurados. Em seguida, a aplicação criará o registro no catálogo `public`,
-associará o participante ao projeto, provisionará o schema e aplicará as
-tabelas operacionais. Por fim, gravará um marcador local com a referência do
-projeto e do schema.
+## 7.4 Contexto descoberto pela pasta
 
-Nas execuções posteriores, o marcador será localizado na pasta atual ou em um
-diretório pai. A aplicação abrirá diretamente a TUI no contexto correto,
-configurando o `search_path` para o schema do projeto. O marcador não será
-usado para armazenar senhas, tokens ou outras credenciais.
+O marcador `.workflowcli/context.json` contém somente `project_id` e `schema`.
+Ele pode ser localizado na pasta atual ou em uma pasta superior. O marcador
+facilita a abertura do projeto, mas não concede acesso: a combinação entre ID,
+schema, projeto ativo, namespace existente e identidade autenticada é conferida
+no PostgreSQL.
 
-Um marcador ausente, inválido ou incompatível deverá produzir uma mensagem
-explícita e oferecer uma nova inicialização, nunca selecionar silenciosamente
-outro projeto.
-
-O comando `workflowcli projects` exibirá os projetos associados ao participante
-atual. O comando `workflowcli open <projeto>` permitirá abrir um projeto
-autorizado diretamente, enquanto a TUI poderá oferecer a mesma seleção após a
-abertura do contexto local.
-
-## 7.4 Aplicação em Python
-
-Python permite desenvolver a aplicação de terminal e integrar o banco, o
-executável `git` e o GitHub CLI com uma quantidade controlada de código.
+A gravação usa arquivo temporário, sincronização e substituição atômica. Se o
+projeto for confirmado no banco e a escrita local falhar, o comando `recover`
+recria o marcador sem duplicar o projeto.
 
 ## 7.5 Interface de terminal
 
-A interface TUI será implementada em Python utilizando a biblioteca Textual.
-Essa biblioteca fornece componentes, layouts, navegação por teclado e
-atualização da tela necessários para organizar as telas de projetos, tarefas,
-consultas e integrações externas.
+Textual foi escolhido para disponibilizar formulários, tabelas, modais,
+atalhos e gráficos diretamente no terminal. Essa interface atende ao requisito
+de um menu principal sem exigir navegador ou servidor web.
 
-A aplicação terá menus e navegação por teclado. O objetivo é permitir
-demonstrar todas as operações de CRUD e as consultas sem exigir uma aplicação
-web ou gráfica.
+A aplicação adapta larguras, empilha áreas em terminais estreitos e utiliza
+rolagem quando necessário. Operações de banco comuns são síncronas; a inferência
+de embeddings, que é mais demorada, é executada em uma thread com conexão
+própria.
 
-## 7.6 Integração com o GitHub
+## 7.6 Separação em camadas
 
-O GitHub será uma integração externa opcional. O sistema próprio continuará
-responsável por projetos, participantes e tarefas, enquanto a API do GitHub
-será usada para operações como criação de issues, comentários, labels e pull
-requests.
+O fluxo principal segue:
 
-O GitHub CLI será responsável pelo login. A aplicação verificará o estado com
-`gh auth status` e usará o contexto autenticado para realizar chamadas à API.
-O token não será gravado pelo sistema.
+```text
+Interface → Serviço → Repositório → PostgreSQL
+```
 
-Para criar um pull request, as branches de origem e destino precisam existir
-no repositório remoto. A API cria o pull request, mas não substitui operações
-locais como editar arquivos, criar commits ou enviar uma branch com `push`.
+- a interface coleta e apresenta dados;
+- o serviço valida regras, acesso e transações;
+- o repositório contém SQL e converte resultados;
+- o banco reforça integridade independentemente da interface.
 
-## 7.7 Dependência de internet
+O fluxo de criação e recuperação de projetos utiliza um serviço de
+inicialização próprio. A CLI resolve argumentos e arquivos locais, enquanto o
+serviço coordena catálogo, identidade, projeto, vínculo e provisionamento por
+meio dos repositórios. Cargas demonstrativas também possuem serviços próprios.
 
-O PostgreSQL será executado localmente, preferencialmente com instalação local
-ou Docker. Portanto, o núcleo de CRUD e consultas poderá funcionar sem
-internet.
+## 7.7 Regras reforçadas no banco
 
-A internet será necessária para operações no GitHub, autenticação online,
-`push`, `pull` e outras operações que dependam de um repositório remoto.
-Falhas nessas operações devem ser apresentadas ao usuário sem comprometer os
-dados já salvos localmente.
+Regras essenciais não dependem apenas da TUI:
 
-## 7.8 Escolha de embeddings
+- FKs compostas garantem que responsável e autor pertençam ao projeto;
+- `RESTRICT` protege status, prioridades e vínculos usados;
+- `SET NULL` preserva tarefas ao excluir categoria ou checkpoint;
+- `CASCADE` remove relações dependentes junto da tarefa;
+- um trigger sincroniza a data de conclusão;
+- um trigger impede ciclos de dependências;
+- outro trigger impede concluir tarefas cujas bloqueadoras continuam abertas.
 
-Embeddings foram escolhidos como o recurso de inteligência artificial desta
-versão. Eles são mais adequados ao domínio porque permitem comparar o
-significado de títulos e descrições, identificando tarefas relacionadas mesmo
-quando utilizam palavras diferentes.
+Isso protege o modelo também quando registros são gravados por outro cliente
+SQL.
 
-Ao criar uma tarefa, a aplicação poderá gerar seu embedding e compará-lo com
-os embeddings das tarefas existentes. O resultado será uma lista de possíveis
-duplicatas ou tarefas semelhantes, apresentada como sugestão para o usuário.
-A aplicação não fará alterações automáticas com base nessa sugestão.
+## 7.8 Etapa estável do status
 
-Essa escolha também possui impacto acadêmico relevante: integra aplicação,
-banco de dados e inteligência artificial em uma funcionalidade diretamente
-relacionada ao problema do sistema. Em comparação com um LLM usado apenas
-para gerar textos, a busca semântica demonstra uma aplicação mais específica
-e mensurável de IA.
+O nome do status é conteúdo apresentado ao usuário e pode ser alterado. A
+coluna `etapa` armazena `pending`, `progress` ou `done` e fornece uma semântica
+estável para filtros, relatórios e conclusão.
 
-Na primeira implementação, os embeddings serão gerados somente para tarefas
-locais. Eles poderão ser armazenados junto à tarefa e a busca poderá ser feita
-com suporte vetorial do PostgreSQL ou pela aplicação, conforme a infraestrutura
-disponível. O uso de um serviço externo para gerar os vetores deverá ser
-isolado em um módulo próprio, para não misturar essa dependência com o CRUD.
+Vários status podem compartilhar uma etapa. Alterar a etapa pela aplicação
+reexecuta a sincronização das tarefas que usam aquele status.
 
-## 7.9 Recursos adiados
+## 7.9 Dependências sem ciclos
 
-LLMs, geração automática de textos, classificação automática, sincronização
-avançada e merge automático foram deixados fora do escopo para manter o
-projeto viável no prazo da disciplina.
+A relação `dependencia_tarefa` representa uma aresta direcionada da tarefa
+bloqueadora para a bloqueada. A PK composta impede repetição e um `CHECK`
+impede autorreferência.
+
+Antes de inserir ou atualizar uma aresta, um trigger usa `WITH RECURSIVE` para
+verificar se a tarefa bloqueadora já pode ser alcançada a partir da bloqueada.
+Se existir esse caminho, a nova aresta fecharia um ciclo e é recusada.
+
+Um advisory lock transacional por projeto serializa mudanças concorrentes do
+grafo. Assim, duas conexões não conseguem confirmar simultaneamente arestas
+opostas que, em conjunto, formariam um ciclo.
+
+## 7.10 Texto e validade do embedding
+
+O texto de entrada é:
+
+```text
+título + duas quebras de linha + descrição
+```
+
+Cada embedding armazena uma cópia desse texto em `texto_origem`, além do modelo
+e da data. A consulta considera o vetor atual somente quando:
+
+- o texto de origem é igual ao texto atual da tarefa;
+- o identificador do modelo é o esperado;
+- a dimensão é 384.
+
+A redundância de `texto_origem` é deliberada: permite detectar edições feitas
+até mesmo por SQL direto, sem depender de um trigger de invalidação ou de todos
+os escritores chamarem o mesmo código Python.
+
+## 7.11 Inferência fora da transação
+
+O serviço consulta os textos pendentes em uma transação curta, encerra essa
+transação e somente então chama o modelo. Depois da inferência, abre outra
+transação, bloqueia a tarefa e confere se o texto ainda é o mesmo.
+
+Se a tarefa tiver sido editada ou excluída, o vetor antigo não é gravado. Essa
+estratégia evita manter locks durante o processamento do modelo e impede
+associar um vetor a uma versão diferente do texto.
+
+## 7.12 Busca exata por cosseno
+
+Os projetos demonstrativos são pequenos, portanto a consulta usa busca exata e
+não cria índice HNSW. Um CTE materializado filtra projeto, modelo, dimensão e
+origem antes de aplicar o operador de distância de cosseno.
+
+A aplicação mostra até dez vizinhos em ordem decrescente de semelhança. Não há
+limiar calibrado de duplicidade: textos tematicamente próximos ou até intenções
+opostas podem receber valores altos. O resultado é apresentado como sugestão,
+não como decisão automática.
+
+## 7.13 Relatórios calculados no PostgreSQL
+
+As contagens são feitas no banco, não em Python. Cada relatório executa uma
+única instrução e o mesmo resultado alimenta tabela e gráfico. Isso evita
+divergências entre duas implementações da agregação.
+
+`LEFT JOIN` preserva tarefas sem responsável. As consultas não juntam labels,
+pois uma relação muitos-para-muitos poderia multiplicar as linhas contadas.
+
+## 7.14 Administração conservadora
+
+A preparação e a remoção exigem proprietário do database ou superusuário,
+independentemente do papel armazenado no projeto. Um advisory lock por database
+serializa operações administrativas.
+
+A limpeza global:
+
+- inventaria tabelas conhecidas;
+- recusa tabelas externas;
+- usa `DROP TABLE ... RESTRICT`;
+- remove schemas também com `RESTRICT`;
+- não remove database, `public` ou pgvector.
+
+Essa política privilegia rollback e preservação diante de dependências
+inesperadas.
+
+## 7.15 Limites assumidos
+
+- a aplicação é local e não possui API web;
+- papéis não alteram permissões da TUI;
+- relatórios representam o estado atual, sem histórico de atribuições;
+- o modelo processa até 128 tokens e pode truncar o final de descrições longas;
+- a busca semântica não é uma classificação de duplicidade;
+- a atualização do DDL não substitui um sistema geral de migrações.

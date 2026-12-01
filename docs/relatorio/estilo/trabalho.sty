@@ -1,0 +1,126 @@
+%% ============================================================================
+%%  trabalho.sty — Trabalhos de disciplina (relatórios, resenhas, exercícios)
+%%  Uso:  \usepackage{trabalho}
+%%  Mesmo visual e mesmas margens das notas de aula (nt-comum.sty), com o que
+%%  um trabalho entregue ao professor precisa: capa, sumário, seções numeradas
+%%  e referências. Sem aparato de TCC.
+%% ============================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesFile{trabalho.sty}[2026/08/25 v2.0 Trabalho de disciplina]
+
+% ----------------------------------------------------------------------------
+%  1. Página: mesmas margens das notas de aula, entrelinha 1,5
+%     (antes da base, porque o hyperref é carregado no fim dela)
+% ----------------------------------------------------------------------------
+\RequirePackage[a4paper, twoside,
+  inner=3.0cm, outer=3.0cm, top=2.8cm, bottom=2.8cm,
+  marginparwidth=2.1cm, marginparsep=0.4cm,
+  headheight=14pt, footskip=1.2cm]{geometry}
+\setlength{\parindent}{1.4em}
+\setlength{\parskip}{0pt}
+\RequirePackage{fancyhdr}
+\RequirePackage{setspace}
+
+\RequirePackage{nt-comum}
+
+%% Entrelinha 1,5 no texto; espaço simples onde faz sentido
+\renewcommand{\nt@espacocodigo}{\linespread{1}}     % blocos de código
+\captionsetup{font={small, stretch=1}}              % legendas
+\AtBeginEnvironment{algorithm}{\linespread{1}\selectfont}
+\AtBeginEnvironment{tabular}{\linespread{1}\selectfont}
+\AtBeginEnvironment{tabularx}{\linespread{1}\selectfont}
+
+%% Cada seção primária em página nova (opcional: chame no preâmbulo)
+\let\tr@secaooriginal\section
+\newcommand{\quebraporsecao}{%
+  \renewcommand{\section}{\clearpage\tr@secaooriginal}}
+
+% ----------------------------------------------------------------------------
+%  2. Referências bibliográficas (ABNT, via biblatex + biber)
+% ----------------------------------------------------------------------------
+\RequirePackage{csquotes}                  % recomendado pelo biblatex
+\RequirePackage[style=abnt, backend=biber]{biblatex}
+\renewcommand*{\bibfont}{\normalfont\linespread{1}\selectfont}
+%% \citeonline{chave} -> "Autor (ano)", como no abntex2cite
+\AtBeginDocument{\let\citeonline\textcite}
+\setlength{\bibitemsep}{\baselineskip}
+
+\defbibheading{trref}[Referências]{%
+  \clearpage\phantomsection
+  \section*{#1}\addcontentsline{toc}{section}{#1}\markboth{#1}{}}
+\newcommand{\referencias}{\printbibliography[heading=trref]}
+
+% ----------------------------------------------------------------------------
+%  3. Metadados
+% ----------------------------------------------------------------------------
+\newcommand{\tr@titulo}{Título do Trabalho}
+\newcommand{\tr@subtitulo}{}
+\newcommand{\tr@autor}{}
+\newcommand{\tr@instituicao}{}
+\newcommand{\tr@centro}{}
+\newcommand{\tr@curso}{}
+\newcommand{\tr@disciplina}{}
+\newcommand{\tr@professor}{}
+\newcommand{\tr@local}{}
+\newcommand{\tr@ano}{\the\year}
+
+\newcommand{\titulo}[1]{\renewcommand{\tr@titulo}{#1}}
+\newcommand{\subtitulo}[1]{\renewcommand{\tr@subtitulo}{#1}}
+\newcommand{\autor}[1]{\renewcommand{\tr@autor}{#1}}
+\newcommand{\instituicao}[1]{\renewcommand{\tr@instituicao}{#1}}
+\newcommand{\centro}[1]{\renewcommand{\tr@centro}{#1}}
+\newcommand{\curso}[1]{\renewcommand{\tr@curso}{#1}}
+\newcommand{\disciplina}[1]{\renewcommand{\tr@disciplina}{#1}}
+\newcommand{\professor}[1]{\renewcommand{\tr@professor}{#1}}
+\newcommand{\local}[1]{\renewcommand{\tr@local}{#1}}
+\newcommand{\ano}[1]{\renewcommand{\tr@ano}{#1}}
+
+\AtBeginDocument{\hypersetup{pdftitle={\tr@titulo}, pdfauthor={\tr@autor}}}
+
+% ----------------------------------------------------------------------------
+%  4. Capa, em página própria
+% ----------------------------------------------------------------------------
+\newcommand{\capa}{%
+  \begin{titlepage}
+  \centering
+  \linespread{1}\selectfont
+  \ifdefempty{\tr@instituicao}{}{{\MakeUppercase{\tr@instituicao}\par}}
+  \ifdefempty{\tr@centro}{}{{\MakeUppercase{\tr@centro}\par}}
+  \ifdefempty{\tr@curso}{}{{\MakeUppercase{\tr@curso}\par}}
+  \vspace*{\stretch{2}}
+  {\LARGE\bfseries \tr@titulo\par}
+  \ifdefempty{\tr@subtitulo}{}{\vspace{0.6em}{\Large \tr@subtitulo\par}}
+  \vspace{2.2em}
+  \ifdefempty{\tr@autor}{}{{\large \tr@autor\par}}
+  \vspace*{\stretch{3}}
+  \ifdefempty{\tr@disciplina}{}{{\tr@disciplina\par}}
+  \ifdefempty{\tr@professor}{}{\vspace{0.3em}{\small \tr@professor\par}}
+  \vspace{0.8em}
+  {\small \ifdefempty{\tr@local}{}{\tr@local\ \textbullet\ }\tr@ano\par}
+  \vspace*{\stretch{1}}
+  \end{titlepage}}
+
+% ----------------------------------------------------------------------------
+%  5. Cabeçalho, rodapé e sumário
+% ----------------------------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE,RO]{\small\itshape\nouppercase{\leftmark}}
+\fancyfoot[LE,RO]{\small\thepage}
+\fancyfoot[RE,LO]{\small\tr@titulo}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancypagestyle{plain}{\fancyhf{}%
+  \fancyfoot[LE,RO]{\small\thepage}%
+  \fancyfoot[RE,LO]{\small\tr@titulo}%
+  \renewcommand{\headrulewidth}{0pt}}
+
+%% Sumário, em página própria; o texto começa na página 1
+\newcommand{\sumario}{%
+  \clearpage\thispagestyle{empty}%
+  \tableofcontents
+  \clearpage\setcounter{page}{1}}
+
+\onehalfspacing
+\endinput

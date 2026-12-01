@@ -1,0 +1,554 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage{fontspec}
+\usepackage[portuguese]{babel}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\setsansfont{TeX Gyre Heros}
+\setmonofont{DejaVu Sans Mono}
+
+\definecolor{WFBackground}{HTML}{111315}
+\definecolor{WFForeground}{HTML}{E2E3DD}
+\definecolor{WFMuted}{HTML}{AAB4AC}
+\definecolor{WFLine}{HTML}{46534B}
+\definecolor{WFPrimary}{HTML}{A7C080}
+\definecolor{WFSecondary}{HTML}{D3B987}
+\definecolor{WFAccent}{HTML}{87B7B2}
+\definecolor{WFWarning}{HTML}{DBBC7F}
+
+\setbeamercolor{normal text}{fg=WFForeground,bg=WFBackground}
+\setbeamercolor{frametitle}{fg=WFForeground,bg=WFBackground}
+\setbeamercolor{structure}{fg=WFPrimary}
+\setbeamercolor{alerted text}{fg=WFSecondary}
+\setbeamerfont{normal text}{size=\fontsize{10.5}{13}}
+\setbeamerfont{frametitle}{size=\fontsize{16}{19},series=\bfseries}
+\setbeamersize{text margin left=.85cm,text margin right=.85cm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\raisebox{.15ex}{\color{WFPrimary}\rule{.44ex}{.44ex}}}
+\setbeamertemplate{itemize subitem}{\raisebox{.15ex}{\color{WFMuted}\rule{.38ex}{.38ex}}}
+\setlength{\leftmargini}{1.25em}
+\setlength{\leftmarginii}{1.2em}
+
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \vspace{.28cm}%
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=.85cm,rightskip=.85cm,sep=0pt]{frametitle}%
+    \rightskip=0pt plus 1fil\relax\usebeamerfont{frametitle}\insertframetitle\strut
+  \end{beamercolorbox}%
+  \vspace{.08cm}%
+  \hspace{.85cm}{\color{WFPrimary}\rule{.72cm}{1.5pt}}%
+  \vspace{.18cm}%
+}
+
+\setbeamertemplate{footline}{%
+  \leavevmode
+  \hbox to \paperwidth{%
+    \hspace{.85cm}{\color{WFLine}\rule{13.35cm}{.35pt}}%
+    \hfill{\color{WFMuted}\fontsize{7.5}{9}\selectfont\insertframenumber\hspace{.55cm}}%
+  }%
+  \vspace{.18cm}%
+}
+
+\lstdefinestyle{workflow-sql}{
+  language=SQL,
+  basicstyle=\ttfamily\fontsize{6.5}{8.2}\selectfont,
+  keywordstyle=\color{WFPrimary}\bfseries,
+  stringstyle=\color{WFSecondary},
+  commentstyle=\color{WFMuted},
+  identifierstyle=\color{WFForeground},
+  backgroundcolor=\color{WFBackground},
+  frame=none,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=2,
+  xleftmargin=0pt,
+  aboveskip=0pt,
+  belowskip=0pt
+}
+
+\newcommand{\eyebrow}[1]{{\color{WFPrimary}\fontsize{8}{10}\selectfont\bfseries\MakeUppercase{#1}}\par}
+\newcommand{\muted}[1]{{\color{WFMuted}#1}}
+\newcommand{\metric}[2]{%
+  {\color{WFPrimary}\fontsize{25}{27}\selectfont\bfseries #1}\par
+  \vspace{.04cm}{\color{WFMuted}\fontsize{8.5}{10.5}\selectfont #2}%
+}
+\newcommand{\separator}{\par\vspace{.18cm}{\color{WFLine}\rule{\columnwidth}{.45pt}}\par\vspace{.18cm}}
+
+\tikzset{
+  flow/.style={draw=WFLine,very thin,rounded corners=2pt,minimum height=.78cm,
+               text=WFForeground,font=\sffamily\fontsize{8.5}{10}\selectfont,align=center},
+  arrow/.style={-{Stealth[length=2mm]},draw=WFMuted,line width=.55pt}
+}
+
+\graphicspath{{../}{../report-examples/}}
+
+\begin{document}
+
+% 01 -------------------------------------------------------------------------
+\begin{frame}[plain]
+  \vspace{.72cm}
+  \eyebrow{Banco de Dados I · Trabalho final}
+
+  \vspace{1.05cm}
+  {\ttfamily\color{WFPrimary}\fontsize{15}{18}\selectfont workflowCLI}\par
+  \vspace{.22cm}
+  {\fontsize{28}{32}\selectfont\bfseries Gestão de projetos\par}
+  {\fontsize{28}{32}\selectfont\bfseries orientada a dados\par}
+
+  \vfill
+  {\fontsize{9.5}{12}\selectfont Felipe Luan Schmitt\quad·\quad Nycollas Moretz Sohn Gonçalves Ramos da Silva}\par
+  \vspace{.12cm}
+  {\color{WFMuted}\fontsize{8.5}{10.5}\selectfont Prof. Alexandre Leopoldo Gonçalves · UFSC · 2026.2}
+  \vspace{.62cm}
+\end{frame}
+
+% 02 -------------------------------------------------------------------------
+\begin{frame}{Implementação em PostgreSQL e Python}
+  \vspace{.18cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.47\textwidth}
+      \eyebrow{Banco de dados}
+      \vspace{.25cm}
+      {\fontsize{15.5}{19}\selectfont Modelo relacional com 13 entidades e integridade referencial.}\par
+      \vspace{.36cm}
+      {\color{WFMuted}\fontsize{9.5}{12.5}\selectfont
+      Participantes ficam no schema público; tarefas e catálogos são isolados por projeto.}
+
+    \column{.06\textwidth}
+
+    \column{.47\textwidth}
+      \eyebrow{Aplicação}
+      \vspace{.25cm}
+      {\fontsize{15.5}{19}\selectfont TUI em Python e Textual para operar e consultar os dados.}\par
+      \vspace{.36cm}
+      {\color{WFMuted}\fontsize{9.5}{12.5}\selectfont
+      Foram implementados CRUD, relatórios agregados, gráficos e busca por embeddings.}
+  \end{columns}
+
+  \vfill
+  {\color{WFLine}\rule{\textwidth}{.45pt}}\par
+  \vspace{.22cm}
+  {\fontsize{9}{11}\selectfont\color{WFSecondary}\bfseries Entrega}\hspace{.25cm}
+  {\fontsize{9}{11}\selectfont documentação dos itens 1–6 e aplicação correspondente ao item 7.}
+\end{frame}
+
+% 03 -------------------------------------------------------------------------
+\begin{frame}{O escopo segue os itens exigidos no enunciado}
+  \vspace{.28cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.25\textwidth}\metric{13}{entidades no modelo conceitual}
+    \column{.25\textwidth}\metric{50}{requisitos funcionais}
+    \column{.25\textwidth}\metric{3}{consultas analíticas}
+    \column{.25\textwidth}\metric{1}{aplicação integrada}
+  \end{columns}
+
+  \vspace{.72cm}
+  {\color{WFLine}\rule{\textwidth}{.45pt}}\par
+  \vspace{.42cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.31\textwidth}
+      \eyebrow{Modelagem}
+      \vspace{.16cm}
+      {\fontsize{9.5}{12}\selectfont Conceitual, lógico e script DDL.}
+    \column{.31\textwidth}
+      \eyebrow{Análise}
+      \vspace{.16cm}
+      {\fontsize{9.5}{12}\selectfont SQL com agregação, tabela e gráfico.}
+    \column{.31\textwidth}
+      \eyebrow{Aplicação}
+      \vspace{.16cm}
+      {\fontsize{9.5}{12}\selectfont CRUD, banco, demonstração e embeddings.}
+  \end{columns}
+
+  \vfill
+  {\color{WFMuted}\fontsize{8.5}{10.5}\selectfont Cada item possui documentação e uma evidência correspondente no código ou na execução.}
+\end{frame}
+
+% 04 -------------------------------------------------------------------------
+\begin{frame}{Interface, regras, SQL e persistência ficam separados}
+  \vspace{.45cm}
+  \centering
+  \begin{tikzpicture}[node distance=.48cm]
+    \node[flow,minimum width=2.65cm] (ui) {TUI · Textual};
+    \node[flow,minimum width=2.65cm,right=of ui] (svc) {Serviços de domínio};
+    \node[flow,minimum width=2.65cm,right=of svc] (qry) {Consultas e repositórios};
+    \node[flow,minimum width=2.65cm,right=of qry] (db) {PostgreSQL};
+    \draw[arrow] (ui) -- (svc);
+    \draw[arrow] (svc) -- (qry);
+    \draw[arrow] (qry) -- (db);
+  \end{tikzpicture}
+
+  \vspace{.9cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.31\textwidth}
+      \eyebrow{Responsabilidade}
+      \vspace{.16cm}
+      {\fontsize{9.5}{12.5}\selectfont A interface coordena ações; regras não dependem de telas.}
+    \column{.31\textwidth}
+      \eyebrow{Transação}
+      \vspace{.16cm}
+      {\fontsize{9.5}{12.5}\selectfont Cada operação confirma ou desfaz sua unidade de trabalho.}
+    \column{.31\textwidth}
+      \eyebrow{SQL versionado}
+      \vspace{.16cm}
+      {\fontsize{9.5}{12.5}\selectfont SQL fica versionado e pode ser inspecionado isoladamente.}
+  \end{columns}
+
+  \vfill
+  {\color{WFMuted}\fontsize{8.5}{10.5}\selectfont Os serviços recebem a conexão e o contexto do projeto; as restrições permanecem no PostgreSQL.}
+\end{frame}
+
+% 05 -------------------------------------------------------------------------
+\begin{frame}{O domínio reúne 13 entidades}
+  \centering
+  \includegraphics[height=5.62cm,width=13.25cm,keepaspectratio]{Diagrama_Conceitual.png}
+
+  \vspace{.18cm}
+  {\color{WFMuted}\fontsize{8.5}{10.5}\selectfont
+  Projeto organiza o contexto; tarefa conecta pessoas, estado, prioridade e colaboração.}
+\end{frame}
+
+% 06 -------------------------------------------------------------------------
+\begin{frame}{Quatro decisões orientam a modelagem}
+  \vspace{.1cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.47\textwidth}
+      \eyebrow{01 · Participante global}
+      \vspace{.13cm}
+      {\fontsize{10}{13}\selectfont A pessoa existe uma vez e participa de vários projetos.}
+      \separator
+      \eyebrow{02 · Catálogos por projeto}
+      \vspace{.13cm}
+      {\fontsize{10}{13}\selectfont Status, prioridade e categoria respeitam o contexto local.}
+
+    \column{.06\textwidth}
+
+    \column{.47\textwidth}
+      \eyebrow{03 · Dependência dirigida}
+      \vspace{.13cm}
+      {\fontsize{10}{13}\selectfont A relação identifica tarefa bloqueadora e tarefa bloqueada.}
+      \separator
+      \eyebrow{04 · Histórico preservado}
+      \vspace{.13cm}
+      {\fontsize{10}{13}\selectfont Comentários e conclusão mantêm contexto além do estado atual.}
+  \end{columns}
+
+  \vfill
+  {\color{WFSecondary}\fontsize{9}{11}\selectfont\bfseries Regra central}\hspace{.2cm}
+  {\fontsize{9}{11}\selectfont relações locais nunca atravessam o limite de um projeto.}
+\end{frame}
+
+% 07 -------------------------------------------------------------------------
+\begin{frame}{O modelo lógico preserva as relações}
+  \begin{columns}[T,onlytextwidth]
+    \column{.68\textwidth}
+      \centering
+      \includegraphics[height=5.45cm,width=8.85cm,keepaspectratio]{Diagrama_Logico.png}
+    \column{.06\textwidth}
+    \column{.26\textwidth}
+      \eyebrow{Identidade e relação}
+      \vspace{.06cm}
+      {\color{WFPrimary}\fontsize{15}{17}\selectfont\bfseries PK / FK}\par
+      \vspace{.04cm}
+      {\color{WFMuted}\fontsize{8.5}{10.3}\selectfont identificam e conectam registros}\par
+
+      \vspace{.08cm}{\color{WFLine}\rule{\columnwidth}{.45pt}}\par\vspace{.08cm}
+
+      \eyebrow{Unicidade}
+      \vspace{.06cm}
+      {\color{WFPrimary}\fontsize{15}{17}\selectfont\bfseries UNIQUE}\par
+      \vspace{.04cm}
+      {\color{WFMuted}\fontsize{8.5}{10.3}\selectfont evita duplicidade por projeto}\par
+
+      \vspace{.08cm}{\color{WFLine}\rule{\columnwidth}{.45pt}}\par\vspace{.08cm}
+
+      \eyebrow{Validação}
+      \vspace{.06cm}
+      {\color{WFPrimary}\fontsize{15}{17}\selectfont\bfseries CHECK}\par
+      \vspace{.04cm}
+      {\color{WFMuted}\fontsize{8.5}{10.3}\selectfont restringe etapas e valores válidos}\par
+  \end{columns}
+\end{frame}
+
+% 08 -------------------------------------------------------------------------
+\begin{frame}{Schemas isolam projetos sem duplicar pessoas}
+  \vspace{.18cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.58\textwidth}
+      \centering
+      \resizebox{.96\columnwidth}{!}{%
+      \begin{tikzpicture}
+        \node[flow,minimum width=6.2cm,minimum height=.78cm] (public) {public · participante · projeto · participante\_projeto};
+        \node[flow,minimum width=2.82cm,below left=.75cm and .15cm of public] (a) {schema projeto A\\tarefas e catálogos};
+        \node[flow,minimum width=2.82cm,below right=.75cm and .15cm of public] (b) {schema projeto B\\tarefas e catálogos};
+        \draw[arrow] (public.south) -- ++(0,-.24) -| (a.north);
+        \draw[arrow] (public.south) -- ++(0,-.24) -| (b.north);
+      \end{tikzpicture}
+      }
+    \column{.06\textwidth}
+    \column{.36\textwidth}
+      \eyebrow{Compartilhado}
+      \vspace{.13cm}
+      {\fontsize{9.5}{12}\selectfont Pessoas e vínculo com projetos.}
+      \separator
+      \eyebrow{Isolado}
+      \vspace{.13cm}
+      {\fontsize{9.5}{12}\selectfont Tarefas, catálogos e interações.}
+      \separator
+      \eyebrow{Garantido}
+      \vspace{.13cm}
+      {\fontsize{9.5}{12}\selectfont Chaves compostas impedem referências cruzadas.}
+  \end{columns}
+
+  \vfill
+  {\color{WFMuted}\fontsize{8.5}{10.5}\selectfont O isolamento é estrutural; não depende apenas de filtros na aplicação.}
+\end{frame}
+
+% 09 -------------------------------------------------------------------------
+\begin{frame}{A interface expõe as operações implementadas}
+  \begin{columns}[T,onlytextwidth]
+    \column{.70\textwidth}
+      \centering
+      \includegraphics[height=5.55cm,width=9.1cm,keepaspectratio]{application-tasks.png}
+    \column{.05\textwidth}
+    \column{.25\textwidth}
+      \eyebrow{Tarefas}
+      \vspace{.13cm}
+      {\fontsize{9.5}{12.5}\selectfont cadastrar, editar, concluir e filtrar}
+      \separator
+      \eyebrow{Cadastros auxiliares}
+      \vspace{.13cm}
+      {\fontsize{9.5}{12.5}\selectfont status, prioridades, categorias e labels}
+      \separator
+      \eyebrow{Relatórios}
+      \vspace{.13cm}
+      {\fontsize{9.5}{12.5}\selectfont resultado tabular e gráfico das consultas}
+  \end{columns}
+\end{frame}
+
+% 10 -------------------------------------------------------------------------
+\begin{frame}{Rotinas de administração do banco}
+  \vspace{.38cm}
+  \centering
+  \begin{tikzpicture}[node distance=.48cm]
+    \node[flow,text width=2.25cm] (setup) {01 · estrutura};
+    \node[flow,text width=2.25cm,right=of setup] (seed) {02 · catálogos};
+    \node[flow,text width=2.25cm,right=of seed] (demo) {03 · demo};
+    \node[flow,text width=2.25cm,right=of demo] (drop) {04 · remoção};
+    \draw[arrow] (setup) -- (seed);
+    \draw[arrow] (seed) -- (demo);
+    \draw[arrow] (demo) -- (drop);
+  \end{tikzpicture}
+
+  \vspace{.9cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.47\textwidth}
+      \eyebrow{Idempotência}
+      \vspace{.15cm}
+      {\fontsize{11}{14}\selectfont A carga identifica seus registros e pode ser executada novamente sem duplicá-los.}
+    \column{.06\textwidth}
+    \column{.47\textwidth}
+      \eyebrow{Transação}
+      \vspace{.15cm}
+      {\fontsize{11}{14}\selectfont A remoção exige confirmação explícita e opera dentro de uma transação.}
+  \end{columns}
+
+  \vfill
+  {\color{WFMuted}\fontsize{8.5}{10.5}\selectfont As rotinas cobrem instalação, carga inicial, dados de demonstração e remoção.}
+\end{frame}
+
+% 11 -------------------------------------------------------------------------
+\begin{frame}{Consulta 1 · conclusões por responsável}
+  \begin{columns}[T,onlytextwidth]
+    \column{.61\textwidth}
+      \eyebrow{SQL executado}
+      \vspace{.20cm}
+      \lstinputlisting[style=workflow-sql]{../../src/workflowcli/queries/completed.sql}
+    \column{.05\textwidth}
+    \column{.34\textwidth}
+      \eyebrow{Resultado da carga}
+      \vspace{.28cm}
+      \begin{tikzpicture}[x=.72cm,y=.72cm]
+        \draw[WFLine,very thin] (0,0) -- (4.25,0);
+        \fill[WFPrimary] (0,.46) rectangle (3.5,1.03);
+        \fill[WFAccent] (0,1.45) rectangle (3.5,2.02);
+        \node[anchor=east,text=WFMuted,font=\fontsize{7.5}{9}\selectfont] at (0,.745) {Bruno};
+        \node[anchor=east,text=WFMuted,font=\fontsize{7.5}{9}\selectfont] at (0,1.735) {Ana};
+        \node[anchor=west,text=WFForeground,font=\bfseries\fontsize{8}{9}\selectfont] at (3.62,.745) {1};
+        \node[anchor=west,text=WFForeground,font=\bfseries\fontsize{8}{9}\selectfont] at (3.62,1.735) {1};
+      \end{tikzpicture}
+
+      \vspace{.42cm}
+      \eyebrow{Leitura}
+      \vspace{.13cm}
+      {\fontsize{9}{11.5}\selectfont Mede entregas no período e preserva tarefas sem responsável.}
+  \end{columns}
+\end{frame}
+
+% 12 -------------------------------------------------------------------------
+\begin{frame}{Consulta 2 · distribuição por status e prioridade}
+  \begin{columns}[T,onlytextwidth]
+    \column{.61\textwidth}
+      \eyebrow{SQL executado}
+      \vspace{.20cm}
+      \lstinputlisting[style=workflow-sql]{../../src/workflowcli/queries/distribution.sql}
+    \column{.05\textwidth}
+    \column{.34\textwidth}
+      \eyebrow{Resultado da carga}
+      \vspace{.20cm}
+      \begin{tikzpicture}[x=.62cm,y=.58cm]
+        \draw[WFLine,very thin] (0,0) -- (4.25,0);
+        \foreach \y/\w/\c/\label/\n in {
+          .25/3.5/WFPrimary/Pendente · baixa/2,
+          1.10/1.75/WFAccent/Concluída · alta/1,
+          1.95/1.75/WFSecondary/Concluída · média/1,
+          2.80/1.75/WFWarning/Em curso · média/1,
+          3.65/1.75/WFMuted/Pendente · alta/1}{
+          \fill[\c] (0,\y) rectangle (\w,\y+.40);
+          \node[anchor=east,text=WFMuted,font=\fontsize{6.6}{8}\selectfont] at (0,\y+.20) {\label};
+          \node[anchor=west,text=WFForeground,font=\bfseries\fontsize{7}{8}\selectfont] at (\w+.1,\y+.20) {\n};
+        }
+      \end{tikzpicture}
+
+      \vspace{.26cm}
+      \eyebrow{Leitura}
+      \vspace{.12cm}
+      {\fontsize{9}{11.5}\selectfont Expõe concentração de trabalho em cada combinação operacional.}
+  \end{columns}
+\end{frame}
+
+% 13 -------------------------------------------------------------------------
+\begin{frame}{Consulta 3 · trabalho em aberto}
+  \begin{columns}[T,onlytextwidth]
+    \column{.61\textwidth}
+      \eyebrow{SQL executado}
+      \vspace{.20cm}
+      \lstinputlisting[style=workflow-sql]{../../src/workflowcli/queries/workload.sql}
+    \column{.05\textwidth}
+    \column{.34\textwidth}
+      \eyebrow{Resultado da carga}
+      \vspace{.22cm}
+      \begin{tikzpicture}[x=.62cm,y=.65cm]
+        \draw[WFLine,very thin] (0,0) -- (4.25,0);
+        \fill[WFPrimary] (0,.35) rectangle (3.5,.82);
+        \fill[WFAccent] (0,1.25) rectangle (1.75,1.72);
+        \fill[WFSecondary] (0,2.15) rectangle (1.75,2.62);
+        \node[anchor=east,text=WFMuted,font=\fontsize{7}{8.5}\selectfont] at (0,.585) {Ana · baixa};
+        \node[anchor=east,text=WFMuted,font=\fontsize{7}{8.5}\selectfont] at (0,1.485) {Bruno · média};
+        \node[anchor=east,text=WFMuted,font=\fontsize{7}{8.5}\selectfont] at (0,2.385) {Sem resp. · alta};
+        \node[anchor=west,text=WFForeground,font=\bfseries\fontsize{7.5}{9}\selectfont] at (3.62,.585) {2};
+        \node[anchor=west,text=WFForeground,font=\bfseries\fontsize{7.5}{9}\selectfont] at (1.87,1.485) {1};
+        \node[anchor=west,text=WFForeground,font=\bfseries\fontsize{7.5}{9}\selectfont] at (1.87,2.385) {1};
+      \end{tikzpicture}
+
+      \vspace{.38cm}
+      \eyebrow{Leitura}
+      \vspace{.12cm}
+      {\fontsize{9}{11.5}\selectfont Cruza carga ativa, responsável e prioridade para orientar redistribuição.}
+  \end{columns}
+\end{frame}
+
+% 14 -------------------------------------------------------------------------
+\begin{frame}{Busca semântica com embeddings e pgvector}
+  \vspace{.24cm}
+  \centering
+  \begin{tikzpicture}[node distance=.33cm]
+    \node[flow,minimum width=2.15cm] (text) {título + descrição};
+    \node[flow,minimum width=2.15cm,right=of text] (model) {modelo local};
+    \node[flow,minimum width=2.15cm,right=of model] (vector) {vetor numérico};
+    \node[flow,minimum width=2.15cm,right=of vector] (pg) {pgvector};
+    \node[flow,minimum width=2.15cm,right=of pg] (rank) {ranking por distância};
+    \draw[arrow] (text) -- (model);
+    \draw[arrow] (model) -- (vector);
+    \draw[arrow] (vector) -- (pg);
+    \draw[arrow] (pg) -- (rank);
+  \end{tikzpicture}
+
+  \vspace{.82cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.47\textwidth}
+      \eyebrow{Semântica, não palavra exata}
+      \vspace{.15cm}
+      {\fontsize{11}{14}\selectfont Textos com vocabulários diferentes podem representar o mesmo assunto.}
+    \column{.06\textwidth}
+    \column{.47\textwidth}
+      \eyebrow{Atualização controlada}
+      \vspace{.15cm}
+      {\fontsize{11}{14}\selectfont O vetor acompanha alterações relevantes no conteúdo da tarefa.}
+  \end{columns}
+
+  \vfill
+  {\color{WFMuted}\fontsize{8.5}{10.5}\selectfont O recurso complementa filtros estruturados; não substitui chaves, estados ou regras de acesso.}
+\end{frame}
+
+% 15 -------------------------------------------------------------------------
+\begin{frame}{Roteiro de validação da implementação}
+  \vspace{.12cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.47\textwidth}
+      \eyebrow{01 · Preparar}
+      \vspace{.11cm}{\fontsize{10}{12.5}\selectfont instalar estrutura e carregar dados}\par
+      \separator
+      \eyebrow{02 · Operar}
+      \vspace{.11cm}{\fontsize{10}{12.5}\selectfont criar projeto, membro e tarefa}\par
+      \separator
+      \eyebrow{03 · Relacionar}
+      \vspace{.11cm}{\fontsize{10}{12.5}\selectfont atribuir prioridade, label e dependência}
+
+    \column{.06\textwidth}
+
+    \column{.47\textwidth}
+      \eyebrow{04 · Validar}
+      \vspace{.11cm}{\fontsize{10}{12.5}\selectfont provocar e explicar uma regra do banco}\par
+      \separator
+      \eyebrow{05 · Analisar}
+      \vspace{.11cm}{\fontsize{10}{12.5}\selectfont executar as três consultas e gráficos}\par
+      \separator
+      \eyebrow{06 · Descobrir}
+      \vspace{.11cm}{\fontsize{10}{12.5}\selectfont buscar tarefas semanticamente próximas}
+  \end{columns}
+
+  \vfill
+  {\color{WFSecondary}\fontsize{9}{11}\selectfont\bfseries Evidência}\hspace{.2cm}
+  {\fontsize{9}{11}\selectfont cada etapa produz um resultado observável na aplicação ou no banco.}
+\end{frame}
+
+% 16 -------------------------------------------------------------------------
+\begin{frame}[plain]
+  \vspace{.72cm}
+  \eyebrow{Síntese da implementação}
+
+  \vspace{.78cm}
+  {\fontsize{24}{29}\selectfont\bfseries Três partes podem ser avaliadas separadamente.\par}
+
+  \vspace{.72cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.30\textwidth}
+      \eyebrow{Banco de dados}
+      \vspace{.14cm}
+      {\fontsize{10}{13}\selectfont modelo, DDL, constraints e schemas}
+    \column{.05\textwidth}
+    \column{.30\textwidth}
+      \eyebrow{Aplicação}
+      \vspace{.14cm}
+      {\fontsize{10}{13}\selectfont TUI, CRUD e administração do banco}
+    \column{.05\textwidth}
+    \column{.30\textwidth}
+      \eyebrow{Análise}
+      \vspace{.14cm}
+      {\fontsize{10}{13}\selectfont consultas, gráficos e embeddings}
+  \end{columns}
+
+  \vfill
+  {\color{WFLine}\rule{\textwidth}{.45pt}}\par
+  \vspace{.26cm}
+  {\fontsize{14}{17}\selectfont\bfseries Perguntas?}
+  \vspace{.48cm}
+\end{frame}
+
+\end{document}

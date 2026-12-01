@@ -1,0 +1,64 @@
+name: Testes
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Python 3.12 · PostgreSQL 16
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: workflowcli_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: workflowcli_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d workflowcli_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGDATABASE: workflowcli_ci
+      PGUSER: postgres
+      # Credencial exclusiva do serviço descartável desta execução.
+      PGPASSWORD: workflowcli_ci
+
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v4
+
+      - name: Configurar uv e Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+          enable-cache: true
+
+      - name: Instalar dependências do lockfile
+        run: uv sync --frozen
+
+      - name: Verificar comando instalado
+        run: uv run --frozen workflowcli --help
+
+      - name: Executar testes com bancos descartáveis
+        run: uv run --frozen python scripts/verify_application.py
+
+      - name: Verificar empacotamento
+        run: uv build

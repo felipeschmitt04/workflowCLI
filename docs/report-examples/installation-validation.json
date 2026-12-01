@@ -1,0 +1,54 @@
+{
+  "checked_at": "2026-11-21T19:52:44.642100+00:00",
+  "python": "3.12.16",
+  "package": "0.1.0",
+  "dependencies": {
+    "textual": "8.2.8",
+    "fastembed": "0.9.1",
+    "psycopg": "3.3.9",
+    "pgvector": "0.5.1"
+  },
+  "isolated_install": true,
+  "resources_present": true,
+  "cli_checks": [
+    "--help",
+    "db-check",
+    "init",
+    "recover",
+    "db-seed",
+    "projects",
+    "embeddings-prepare",
+    "db-drop"
+  ],
+  "ui": {
+    "sizes": [
+      [
+        120,
+        40
+      ],
+      [
+        80,
+        24
+      ],
+      [
+        60,
+        20
+      ]
+    ],
+    "task_crud": true,
+    "all_tabs": true,
+    "report_table_matches_chart": true
+  },
+  "report_totals": {
+    "completed": 9,
+    "distribution": 30,
+    "workload": 18
+  },
+  "real_embeddings": {
+    "generated": 30,
+    "neighbors": 10,
+    "cache_reused": true
+  },
+  "disposable_database_removed": true,
+  "application_database_modified": false
+}

@@ -1,0 +1,62 @@
+\section{Script de definição de dados}
+\label{sec:ddl}
+
+O script DDL foi produzido a partir do modelo lógico e acompanha o código-fonte do trabalho no arquivo \cod{scripts/ddl.sql}. Ele foi preparado para PostgreSQL 16 e constitui a fonte utilizada pela aplicação para criar ou atualizar a estrutura. Como o arquivo integral é entregue junto do projeto, esta seção apresenta sua organização e os mecanismos de integridade implementados.
+
+\subsection{Organização do script}
+
+A primeira etapa habilita a extensão pgvector, necessária para o tipo vetorial. Em seguida são criadas as três tabelas do catálogo global. As funções de sincronização da conclusão, validação de dependências e verificação de tarefas bloqueadoras são definidas antes do procedimento de provisionamento, pois as validações instaladas nos schemas dependem delas.
+
+A função \cod{criar\_schema\_projeto} recebe o identificador e o nome do schema. Depois de verificar se ambos correspondem ao mesmo projeto, cria as onze tabelas operacionais, suas restrições e suas validações. Ao final, insere os valores iniciais de status e prioridade quando ainda não existem. Essa organização permite utilizar o mesmo DDL na criação do primeiro projeto e na atualização de schemas já cadastrados.
+
+\begin{table}[H]
+\caption{Ordem de criação dos objetos do banco}
+\label{tab:ordem-ddl}
+\centering
+\small
+\begin{tabular}{p{0.16\textwidth}p{0.30\textwidth}p{0.44\textwidth}}
+\toprule
+\textbf{Etapa} & \textbf{Objetos} & \textbf{Finalidade} \\
+\midrule
+1 & Extensão pgvector & Disponibilizar armazenamento e operações com vetores. \\
+2 & Catálogo global & Criar participantes, projetos e vínculos. \\
+3 & Funções auxiliares & Centralizar regras aplicadas pelos gatilhos. \\
+4 & Função de provisionamento & Criar e conferir a estrutura de cada schema. \\
+5 & Tabelas operacionais & Materializar tarefas, cadastros e relações. \\
+6 & Valores e gatilhos & Preparar dados iniciais e reforçar as regras de negócio. \\
+\bottomrule
+\end{tabular}
+\fonte[Elaborado pelos autores.]
+\end{table}
+
+\subsection{Mecanismos de integridade}
+
+Chaves primárias identificam os registros e restrições \cod{UNIQUE} impedem a repetição de e-mails, usuários, schemas, níveis de prioridade e associações. Restrições \cod{CHECK} validam textos, datas, níveis positivos, etapas de status e autorreferências. As chaves estrangeiras simples mantêm os vínculos entre tarefas e seus cadastros, enquanto as chaves compostas garantem que responsável e autor pertençam ao projeto correto.
+
+As regras que dependem do estado de várias linhas são implementadas por gatilhos. A data de conclusão é preenchida ou removida conforme a etapa do status. Antes de concluir uma tarefa, o banco verifica se todas as suas bloqueadoras estão concluídas. Antes de gravar uma dependência, uma consulta recursiva verifica se a nova relação fecharia um ciclo. Essas garantias continuam válidas mesmo quando os dados são alterados fora da interface.
+
+\begin{table}[H]
+\caption{Correspondência entre regras e mecanismos do DDL}
+\label{tab:integridade-ddl}
+\centering
+\small
+\begin{tabular}{p{0.30\textwidth}p{0.24\textwidth}p{0.36\textwidth}}
+\toprule
+\textbf{Regra} & \textbf{Mecanismo} & \textbf{Aplicação} \\
+\midrule
+Identificação e unicidade & PK e UNIQUE & Registros, participantes, schemas e associações. \\
+Participação no projeto & FK composta & Responsável da tarefa e autor do comentário. \\
+Valores válidos & NOT NULL e CHECK & Textos, datas, níveis e etapas de status. \\
+Conclusão coerente & Trigger & Data de conclusão e bloqueadoras abertas. \\
+Dependências acíclicas & PK, CHECK e trigger & Repetição, autorreferência e ciclos indiretos. \\
+Exclusões coerentes & RESTRICT, SET NULL e CASCADE & Preservação ou remoção conforme a semântica. \\
+\bottomrule
+\end{tabular}
+\fonte[Elaborado pelos autores.]
+\end{table}
+
+\subsection{Execução pela aplicação}
+
+A estrutura pode ser aplicada a um banco vazio pelo comando administrativo \cod{workflowcli db-setup}. O usuário conectado deve ser proprietário do banco ou superusuário, pois a operação cria extensões, schemas, tabelas, funções e validações. A opção com carga demonstrativa prepara também um projeto independente com valores fictícios.
+
+Na remoção global, a aplicação primeiro inventaria os objetos existentes. A operação é recusada quando há tabelas externas ao sistema ou dependências que exigiriam \cod{CASCADE}. Após a confirmação contendo a palavra exigida e o nome exato do banco, as tabelas conhecidas são removidas em uma transação. O banco de dados, o schema \cod{public}, a extensão pgvector e objetos externos são preservados.

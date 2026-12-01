@@ -1,105 +1,156 @@
 # 2. Requisitos
 
+Os requisitos abaixo descrevem a versão acadêmica implementada. Integrações
+externas não fazem parte deste recorte.
+
 ## 2.1 Requisitos funcionais
 
-### Participantes e projetos
+### Projetos e contexto
 
-- **RF01:** o sistema deve permitir cadastrar, consultar, alterar e remover
-  participantes.
-- **RF02:** o sistema deve permitir cadastrar, consultar, alterar e remover
-  projetos.
-- **RF03:** um participante deve possuir uma identidade global no catálogo
-  central e poder estar associado a vários projetos.
-- **RF04:** o sistema deve impedir a remoção de registros que possuam
-  dependências, ou deve tratá-la conforme as regras definidas no modelo
-  lógico.
-- **RF05:** o sistema deve permitir listar os projetos aos quais o participante
-  atual possui acesso e selecionar um deles.
+- **RF01:** permitir criar um projeto e seu schema PostgreSQL exclusivo.
+- **RF02:** permitir consultar e selecionar os projetos acessíveis ao operador.
+- **RF03:** permitir alterar nome e descrição de um projeto.
+- **RF04:** permitir excluir um projeto, seu schema e seus vínculos após
+  confirmação explícita.
+- **RF05:** localizar o marcador do projeto na pasta atual ou em uma pasta
+  superior.
+- **RF06:** recuperar o marcador quando o projeto já estiver cadastrado para a
+  pasta e o operador possuir acesso.
+- **RF07:** impedir que um contexto associe o ID de um projeto ao schema de
+  outro projeto.
 
-### Tarefas
+### Participantes e equipe
 
-- **RF06:** o sistema deve permitir cadastrar, consultar, alterar e remover
-  tarefas.
-- **RF07:** cada tarefa deve possuir título, descrição, status, prioridade,
-  prazo e responsável, quando aplicável.
-- **RF08:** uma tarefa deve pertencer ao projeto correspondente ao schema
-  atualmente selecionado.
-- **RF09:** o sistema deve permitir associar labels e comentários às
-  tarefas.
-- **RF10:** o sistema deve permitir registrar dependências entre tarefas,
-  indicando quando uma tarefa bloqueia outra.
-- **RF11:** o sistema deve respeitar as dependências entre tabelas em todas as
-  operações de CRUD.
+- **RF08:** permitir cadastrar, consultar, alterar e excluir participantes.
+- **RF09:** manter cada participante como identidade global, reutilizável em
+  diferentes projetos.
+- **RF10:** permitir vincular um participante existente a um projeto.
+- **RF11:** permitir alterar o papel do participante no projeto.
+- **RF12:** permitir remover o vínculo sem excluir o cadastro global.
+- **RF13:** impedir a exclusão ou desvinculação quando existirem dependências
+  que devam ser preservadas.
+- **RF14:** impedir que o operador remova a própria identidade ou seu vínculo
+  com o projeto ativo pela interface.
 
-### Banco de dados e consultas
+### Tarefas e cadastros
 
-- **RF12:** o comando `workflowcli` deve iniciar a aplicação a partir da
-  pasta de trabalho atual.
-- **RF13:** o comando `workflowcli .` deve abrir explicitamente o projeto
-  associado à pasta atual.
-- **RF14:** o comando `workflowcli init` deve iniciar o fluxo de criação de um
-  novo projeto na pasta atual.
-- **RF15:** a aplicação deve conectar-se a um banco PostgreSQL.
-- **RF16:** na primeira execução de `workflowcli init`, a aplicação deve
-  solicitar as informações iniciais necessárias para configurar o projeto.
-- **RF17:** a aplicação deve permitir criar um projeto e seu schema exclusivo,
-  contendo as tabelas operacionais da aplicação.
-- **RF18:** a aplicação deve oferecer uma opção para criar as tabelas e
-  carregar dados iniciais no schema do projeto atual.
-- **RF19:** a aplicação deve oferecer uma opção para remover as tabelas e os
-  dados do schema do projeto atual.
-- **RF20:** a aplicação deve permitir excluir o schema completo de um projeto,
-  mediante confirmação explícita.
-- **RF21:** a aplicação deve localizar o marcador do projeto na pasta atual ou
-  em um diretório pai e selecionar o schema correspondente.
-- **RF22:** a aplicação deve impedir que dados de um projeto sejam acessados
-  acidentalmente a partir do schema de outro projeto.
-- **RF23:** a aplicação deve executar três consultas agregadas envolvendo pelo
-  menos três tabelas.
-- **RF24:** cada consulta deve apresentar o resultado em formato tabular e em
-  representação gráfica.
+- **RF15:** permitir cadastrar, consultar, alterar e excluir tarefas.
+- **RF16:** registrar título, descrição, status, prioridade, prazo,
+  responsável, categoria e checkpoint, respeitando os campos opcionais.
+- **RF17:** garantir que toda tarefa pertença ao projeto do schema ativo.
+- **RF18:** permitir CRUD de categorias, checkpoints, status, prioridades e
+  labels.
+- **RF19:** classificar cada status em uma etapa estável: pendente, em andamento
+  ou concluída.
+- **RF20:** manter a data de conclusão coerente com a etapa do status.
+- **RF21:** permitir buscar tarefas por ID, título, descrição, status,
+  prioridade, responsável, categoria, checkpoint e labels, ignorando acentos.
+- **RF21a:** permitir filtrar tarefas por etapa e exibir apenas as tarefas
+  atribuídas à identidade atual.
+- **RF21b:** permitir avançar o status da tarefa selecionada sem abrir o
+  formulário completo.
+
+### Comentários, labels e dependências
+
+- **RF22:** permitir criar, consultar, alterar e excluir comentários.
+- **RF23:** permitir que somente o autor altere ou exclua seu comentário.
+- **RF24:** permitir associar, consultar, trocar e remover labels de uma tarefa.
+- **RF25:** permitir criar, consultar, alterar e excluir dependências entre
+  tarefas do mesmo projeto.
+- **RF26:** rejeitar dependências repetidas, autorreferentes ou que criem ciclos
+  diretos ou indiretos.
+
+### Consultas e visualizações
+
+- **RF27:** executar três consultas agregadas, cada uma envolvendo ao menos
+  três tabelas e uma função de agregação.
+- **RF28:** apresentar o resultado de cada consulta em formato tabular.
+- **RF29:** apresentar um gráfico associado ao mesmo resultado tabular.
+- **RF30:** permitir escolher o período da consulta de conclusões.
+
+### Administração do banco
+
+- **RF31:** conectar-se a um banco PostgreSQL já existente.
+- **RF32:** criar o catálogo e as tabelas a partir de um banco vazio.
+- **RF33:** inserir valores iniciais de status e prioridade ao provisionar um
+  projeto.
+- **RF34:** carregar um conjunto de dados fictícios por uma opção da aplicação.
+- **RF35:** permitir repetir a carga demonstrativa sem duplicar as tarefas já
+  identificadas.
+- **RF36:** permitir eliminar todas as tabelas do workflowCLI mediante
+  confirmação que contenha o nome exato do banco.
+- **RF37:** recusar a limpeza global quando o banco possuir tabelas externas ao
+  sistema ou objetos dependentes.
 
 ### Inteligência artificial
 
-- **RF25:** o sistema deve gerar um embedding a partir do título e da
-  descrição de cada tarefa elegível.
-- **RF26:** ao cadastrar ou consultar uma tarefa, o sistema deve permitir
-  buscar tarefas semanticamente semelhantes.
-- **RF27:** o sistema deve apresentar as tarefas sugeridas como possíveis
-  duplicatas ou tarefas relacionadas, deixando a decisão final para o usuário.
+- **RF38:** gerar embeddings a partir do título e da descrição das tarefas.
+- **RF39:** armazenar o vetor, o modelo, o texto de origem e a data de geração.
+- **RF40:** identificar embeddings ausentes, incompatíveis ou desatualizados.
+- **RF41:** buscar tarefas semanticamente semelhantes somente dentro do projeto
+  ativo.
+- **RF42:** permitir gerar, regenerar, consultar e remover o embedding de uma
+  tarefa sem excluir a tarefa.
+- **RF43:** apresentar a semelhança como apoio à decisão, sem classificar ou
+  remover registros automaticamente.
 
-### GitHub e Git
+### Interface e comandos
 
-- **RF28:** a aplicação deve verificar a autenticação do usuário por meio do
-  GitHub CLI (`gh`).
-- **RF29:** a aplicação deve permitir listar, criar, editar e fechar issues
-  por meio da API do GitHub.
-- **RF30:** a aplicação deve permitir consultar e criar pull requests, desde
-  que as branches necessárias já existam no repositório remoto.
-- **RF31:** a aplicação deve permitir adicionar comentários e labels em issues
-  quando o usuário possuir a permissão necessária.
-- **RF32:** a aplicação deve permitir consultar branches, commits e status de
-  um repositório Git local.
-- **RF33:** falhas de internet, de autenticação ou de permissão devem ser
-  informadas claramente e não podem corromper os dados locais.
+- **RF44:** disponibilizar um menu principal com acesso a tarefas, projetos,
+  equipe, cadastros, relatórios e administração.
+- **RF45:** permitir iniciar a aplicação com `workflowcli`, `workflowcli .` ou
+  `workflowcli open`.
+- **RF46:** permitir criar projetos com `workflowcli init`.
+- **RF47:** permitir listar projetos e administrar o banco por comandos
+  específicos.
+- **RF48:** adaptar a interface a diferentes tamanhos de terminal.
 
 ## 2.2 Requisitos não funcionais
 
-- **RNF01:** a aplicação deve ser desenvolvida em Python.
-- **RNF02:** a interface TUI deve ser implementada com a biblioteca Textual e
-  executada no terminal.
-- **RNF03:** o banco de dados deve ser PostgreSQL.
-- **RNF04:** tokens do GitHub não devem ser persistidos pelo sistema.
-- **RNF05:** as operações externas devem exigir confirmação antes de criar,
-  editar ou fechar recursos no GitHub.
-- **RNF06:** a aplicação deve funcionar para o núcleo local e para a busca de
-  embeddings já armazenados mesmo sem conexão com a internet.
-- **RNF07:** a geração e a busca de embeddings não devem alterar ou excluir
-  tarefas automaticamente.
-- **RNF08:** nomes de schemas recebidos de entrada devem ser validados e
-  tratados como identificadores SQL, nunca concatenados diretamente em
-  comandos.
-- **RNF09:** a troca de contexto entre projetos deve configurar
-  explicitamente o schema ativo da conexão.
-- **RNF10:** o marcador local deve conter somente referências de contexto,
-  nunca senhas, tokens ou outras credenciais.
+- **RNF01:** a aplicação deve ser desenvolvida em Python 3.12 ou superior.
+- **RNF02:** a interface deve utilizar Textual e executar no terminal.
+- **RNF03:** a persistência deve utilizar PostgreSQL com pgvector.
+- **RNF04:** valores SQL devem ser enviados como parâmetros, sem concatenação
+  de entrada do usuário.
+- **RNF05:** schemas e tabelas dinâmicos devem ser compostos como
+  identificadores SQL.
+- **RNF06:** nomes de schema devem ser validados antes de qualquer operação.
+- **RNF07:** o marcador local não deve armazenar credenciais.
+- **RNF08:** cada operação de domínio deve validar o acesso ao projeto.
+- **RNF09:** gravações relacionadas devem ser atômicas e sofrer rollback em
+  caso de falha.
+- **RNF10:** a geração de embeddings não deve manter transações abertas durante
+  a inferência.
+- **RNF11:** depois do preparo inicial, a inferência deve funcionar sem um
+  serviço externo.
+- **RNF12:** operações destrutivas devem exigir confirmação explícita.
+- **RNF13:** a aplicação deve preservar dados em falhas de validação ou de
+  integridade.
+- **RNF14:** datas exibidas ao usuário devem usar o formato brasileiro
+  `DD/MM/AAAA`.
+
+## 2.3 Regras de negócio
+
+- **RN01:** e-mail e nome de usuário identificam participantes globalmente e
+  devem ser únicos.
+- **RN02:** schema e caminho raiz identificam projetos e devem ser únicos.
+- **RN03:** um participante só pode possuir um vínculo com o mesmo projeto.
+- **RN04:** o responsável e o autor de comentário devem estar associados ao
+  projeto.
+- **RN05:** toda tarefa deve possuir exatamente um status e uma prioridade.
+- **RN06:** categoria, checkpoint e responsável são opcionais.
+- **RN07:** o nível da prioridade deve ser inteiro positivo e único no schema.
+- **RN08:** a data final de um checkpoint não pode anteceder a data inicial.
+- **RN09:** títulos de tarefa e textos de comentário não podem ser vazios.
+- **RN10:** uma tarefa não pode bloquear a si mesma nem participar de um ciclo
+  de dependências.
+- **RN11:** excluir uma tarefa remove seus comentários, embeddings,
+  associações de labels e dependências.
+- **RN12:** excluir categoria ou checkpoint deixa a referência da tarefa nula.
+- **RN13:** status e prioridades em uso não podem ser excluídos.
+- **RN14:** a etapa `done` preenche a data de conclusão; reabrir a tarefa limpa
+  essa data.
+- **RN15:** uma tarefa bloqueada só pode entrar na etapa `done` quando todas as
+  suas tarefas bloqueadoras estiverem concluídas.
+- **RN16:** o ranking semântico considera somente vetores atuais, de mesmo
+  modelo e mesma dimensão.

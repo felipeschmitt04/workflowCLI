@@ -1,0 +1,64 @@
+\section{Modelagem conceitual}
+\label{sec:modelo-conceitual}
+
+O modelo conceitual representa as informações necessárias ao funcionamento do sistema e as relações existentes entre elas. Foram consideradas treze entidades de domínio: dez entidades principais e três entidades associativas. O catálogo global é formado por Participante, Projeto e ParticipanteProjeto, as demais entidades descrevem o trabalho realizado dentro de cada projeto.
+
+\begin{figure}[H]
+\caption{Modelo conceitual do \workflowcli}
+\label{fig:modelo-conceitual}
+\centering
+\includegraphics[width=0.98\textwidth]{Diagrama_Conceitual.png}
+\fonte[Elaborado pelos autores.]
+\end{figure}
+
+\subsection{Entidades do catálogo global}
+
+A entidade \textbf{Participante} representa uma pessoa cadastrada no sistema. Seus atributos identificam o participante, armazenam nome, e-mail e nome de usuário e permitem associar a identidade ao login do PostgreSQL. O cadastro é global para que a mesma pessoa possa participar de vários projetos sem repetição de seus dados.
+
+A entidade \textbf{Projeto} representa um espaço de trabalho. Além do nome e da descrição, ela mantém o nome do schema, o caminho da pasta associada, a data de criação e o indicador de atividade. \textbf{ParticipanteProjeto} é a entidade associativa que resolve a relação muitos-para-muitos entre participantes e projetos. Ela registra o papel e a data em que o vínculo foi criado.
+
+\subsection{Entidades operacionais}
+
+A entidade central do domínio é \textbf{Tarefa}. Ela representa uma atividade planejada ou executada pela equipe e registra título, descrição, data de criação, prazo e data de conclusão. A tarefa se relaciona com um status e uma prioridade obrigatórios e pode possuir responsável, categoria e checkpoint.
+
+\textbf{Status} indica a situação apresentada ao usuário e mantém uma etapa operacional estável. \textbf{Prioridade} expressa a urgência por nome e nível numérico. \textbf{Categoria} organiza tarefas por finalidade, enquanto \textbf{Checkpoint} representa um marco temporal com datas inicial e final. Esses dois últimos relacionamentos são opcionais, permitindo que tarefas simples sejam registradas sem classificações adicionais.
+
+\textbf{Label} representa uma classificação visual reutilizável. Como uma tarefa pode receber várias labels e uma label pode ser aplicada a várias tarefas, a relação é resolvida por \textbf{TarefaLabel}, que também registra a data da associação. \textbf{Comentario} representa uma observação feita por um participante sobre uma tarefa e mantém texto, autor e data de criação.
+
+\textbf{EmbeddingTarefa} armazena a representação vetorial do conteúdo textual. O modelo, o texto utilizado e a data de geração permitem verificar se o vetor ainda corresponde à tarefa. Por fim, \textbf{DependenciaTarefa} materializa a relação recursiva de bloqueio, diferenciando a tarefa bloqueadora da tarefa bloqueada.
+
+\begin{table}[H]
+\caption{Entidades e sua função no domínio}
+\label{tab:entidades-conceituais}
+\centering
+\small
+\begin{tabular}{p{0.25\textwidth}p{0.65\textwidth}}
+\toprule
+\textbf{Entidade} & \textbf{Finalidade} \\
+\midrule
+Participante & Identificar uma pessoa que pode integrar diferentes projetos. \\
+Projeto & Representar o espaço de trabalho e seu contexto de armazenamento. \\
+ParticipanteProjeto & Registrar a participação e o papel da pessoa no projeto. \\
+Tarefa & Manter a atividade, suas datas, classificações e responsável. \\
+Status e Prioridade & Definir a situação do fluxo e o grau de urgência da tarefa. \\
+Categoria e Checkpoint & Organizar opcionalmente tarefas por finalidade e marco temporal. \\
+Label e TarefaLabel & Permitir classificações visuais em uma relação muitos-para-muitos. \\
+Comentario & Registrar uma observação com autoria sobre uma tarefa. \\
+EmbeddingTarefa & Manter a representação semântica do texto da tarefa. \\
+DependenciaTarefa & Representar uma relação direcionada de bloqueio entre tarefas. \\
+\bottomrule
+\end{tabular}
+\fonte[Elaborado pelos autores.]
+\end{table}
+
+\subsection{Relacionamentos e cardinalidades}
+
+Um participante pode não estar associado a projeto algum ou integrar vários projetos. Um projeto, por sua vez, é criado com ao menos um participante inicial e pode receber outros membros. Um projeto pode conter nenhuma ou várias tarefas, mas cada tarefa pertence a exatamente um projeto.
+
+Um participante pode ser responsável por várias tarefas e uma tarefa pode permanecer sem responsável. Status e prioridade possuem participação obrigatória do lado da tarefa: cada tarefa utiliza exatamente um registro de cada tipo, enquanto um mesmo status ou prioridade pode classificar várias tarefas. Categoria e checkpoint são opcionais e podem agrupar diversas tarefas.
+
+Uma tarefa pode receber vários comentários, mas cada comentário pertence a uma única tarefa e possui exatamente um autor. A relação entre tarefa e label é muitos-para-muitos. O embedding é opcional porque pode ainda não ter sido gerado, porém uma tarefa possui no máximo um vetor ativo. Na relação recursiva, uma tarefa pode bloquear várias outras e também depender de várias tarefas.
+
+\subsection{Restrições conceituais}
+
+Algumas regras não são expressas somente pelas cardinalidades. O responsável e o autor de um comentário devem participar do mesmo projeto da tarefa. Vínculos entre participante e projeto, associações entre tarefa e label e pares de dependência não podem se repetir. Uma tarefa não pode bloquear a si própria e o conjunto de dependências não pode formar ciclos. Essas restrições orientaram a escolha das chaves, referências e gatilhos apresentados no modelo lógico.

@@ -1,0 +1,31 @@
+{
+  "legacy_tasks_replaced": 30,
+  "tasks_added": 120,
+  "tasks_reused": 0,
+  "fixture_tasks": 120,
+  "embeddings_generated": 120,
+  "embeddings_pending": 0,
+  "generated_at": "2026-11-21T20:09:04.675821+00:00",
+  "fictional_data": true,
+  "project_id": 2,
+  "schema": "projeto_teste",
+  "tables": {
+    "contexto_projeto": 1,
+    "status": 3,
+    "prioridade": 3,
+    "categoria": 12,
+    "checkpoint": 12,
+    "label": 15,
+    "tarefa": 120,
+    "comentario": 312,
+    "tarefa_label": 240,
+    "dependencia_tarefa": 119,
+    "embedding_tarefa": 120
+  },
+  "project_members": 9,
+  "reports": {
+    "completed": 36,
+    "distribution": 120,
+    "workload": 48
+  }
+}

@@ -1,0 +1,326 @@
+%% ============================================================================
+%%  nt-comum.sty — base compartilhada pelos estilos "notas" e "trabalho"
+%%  Contém: tipografia, cores, títulos, legendas, figuras, diagramas, código,
+%%          pseudocódigo, ambientes de teorema e macros matemáticas.
+%%  Não define: geometria da página, entrelinha, capa, cabeçalho/rodapé.
+%% ============================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesFile{nt-comum.sty}[2026/08/25 v1.0 Base comum]
+
+% ----------------------------------------------------------------------------
+%  1. Idioma e tipografia
+% ----------------------------------------------------------------------------
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[brazil]{babel}
+\RequirePackage{newpxtext}                  % texto: Palatino
+\RequirePackage[scaled=0.82]{beramono}      % monoespaçada
+\RequirePackage{microtype}
+\RequirePackage{etoolbox}
+
+%% Neutraliza o que o newpxmath já define (conflito com amssymb/amsthm)
+\let\Bbbk\relax \let\openbox\relax \let\proof\relax \let\endproof\relax
+\RequirePackage{amsmath, amssymb, amsthm, mathtools}
+\RequirePackage{newpxmath}
+\RequirePackage{siunitx}
+\sisetup{output-decimal-marker={,}, per-mode=symbol}
+\allowdisplaybreaks
+
+% ----------------------------------------------------------------------------
+%  2. Cores (sóbrias: um acento + cinzas; código em tema escuro)
+% ----------------------------------------------------------------------------
+\RequirePackage{xcolor}
+\definecolor{corAcento}{HTML}{1F3A5F}
+\definecolor{corLinha}{HTML}{8C8C8C}
+\definecolor{corSuave}{HTML}{F2F2F0}
+%% tema escuro do código
+\definecolor{codFundo}{HTML}{1E1E28}
+\definecolor{codTexto}{HTML}{E4E4E8}
+\definecolor{codPalavra}{HTML}{6BA5DE}
+\definecolor{codComent}{HTML}{8A8F9A}
+\definecolor{codString}{HTML}{7FC08A}
+\definecolor{codNumero}{HTML}{D9A06A}
+\definecolor{codRotulo}{HTML}{D98A8A}
+%% séries de gráficos
+\definecolor{serieA}{HTML}{1F3A5F}
+\definecolor{serieB}{HTML}{2A7F62}
+\definecolor{serieC}{HTML}{A6512A}
+
+% ----------------------------------------------------------------------------
+%  3. Títulos: seção centralizada em versal, subseção à esquerda,
+%     terceiro nível corrido no parágrafo
+% ----------------------------------------------------------------------------
+\RequirePackage{titlesec}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+\titleformat{\section}[block]
+  {\normalfont\large\bfseries\centering}{\thesection}{0.7em}{\MakeUppercase}
+\titlespacing*{\section}{0pt}{3.0ex plus 1ex minus .2ex}{1.8ex plus .2ex}
+
+\titleformat{\subsection}[block]
+  {\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{2.4ex plus 1ex minus .2ex}{1.0ex plus .2ex}
+
+\titleformat{\subsubsection}[runin]
+  {\normalfont\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\subsubsection}{\parindent}{1.8ex plus .6ex}{0.6em}
+
+%% Sumário
+\RequirePackage{titletoc}
+\titlecontents{section}[1.9em]
+  {\vspace{4pt}\bfseries}{\contentslabel{1.9em}}{\hspace*{-1.9em}}
+  {\titlerule*[0.7pc]{.}\contentspage}
+\titlecontents{subsection}[4.0em]
+  {\small}{\contentslabel{2.1em}}{\hspace*{-2.1em}}
+  {\titlerule*[0.7pc]{.}\contentspage}
+
+% ----------------------------------------------------------------------------
+%  4. Legendas: rótulo em negrito, texto em itálico, acima do elemento
+% ----------------------------------------------------------------------------
+\RequirePackage[font=small, labelfont=bf, textfont=it,
+                labelsep=colon, position=top, skip=6pt]{caption}
+\RequirePackage{subcaption}
+
+%% Crédito abaixo de figuras:  \fonte  ou  \fonte[Adaptado de ...]
+\newcommand{\fonte}[1][Elaborado pelos autores.]{%
+  \par\vspace{4pt}{\centering\footnotesize Fonte: #1\par}}
+
+% ----------------------------------------------------------------------------
+%  5. Figuras, tabelas e listas
+% ----------------------------------------------------------------------------
+\RequirePackage{graphicx}
+\RequirePackage{float}
+\RequirePackage{booktabs}
+\RequirePackage{array}
+\RequirePackage{multirow}
+\RequirePackage{enumitem}
+\setlist{itemsep=2pt, parsep=0pt, topsep=4pt, leftmargin=1.6em}
+
+% ----------------------------------------------------------------------------
+%  6. Desenhos: TikZ, gráficos, circuitos, diagramas
+% ----------------------------------------------------------------------------
+\RequirePackage{tikz}
+\usetikzlibrary{
+  arrows.meta, positioning, shapes.geometric, shapes.multipart, calc, fit,
+  matrix, chains, backgrounds, decorations.pathreplacing, automata,
+  quotes, angles, intersections
+}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\RequirePackage[siunitx, RPvoltages]{circuitikz}   % circuitos
+\RequirePackage{bytefield}                          % campos de bits
+\RequirePackage{forest}                             % árvores
+\RequirePackage{karnaugh-map}                       % mapas de Karnaugh
+\RequirePackage{tikz-timing}                        % diagramas de tempo
+
+%% Estilos de fluxograma / diagrama de blocos (traço fino, sem preenchimento)
+\tikzset{
+  bloco/.style    = {rectangle, draw, thick, minimum width=3cm,
+                     minimum height=1cm, align=center, inner sep=6pt},
+  processo/.style = {bloco},
+  decisao/.style  = {diamond, draw, thick, aspect=2, align=center, inner sep=3pt},
+  inicial/.style  = {rectangle, rounded corners=10pt, draw, thick,
+                     minimum width=2.4cm, minimum height=0.9cm, align=center},
+  dado/.style     = {trapezium, trapezium left angle=70, trapezium right angle=110,
+                     draw, thick, align=center, minimum height=0.9cm},
+  seta/.style     = {-{Stealth[length=2.4mm]}, thick},
+  rotulo/.style   = {font=\footnotesize, fill=white, inner sep=2pt},
+}
+
+% ----------------------------------------------------------------------------
+%  7. Código-fonte (bloco escuro, legenda numerada acima)
+% ----------------------------------------------------------------------------
+\RequirePackage[most]{tcolorbox}
+\tcbuselibrary{skins, breakable, listings}
+\RequirePackage{listings}
+
+%% Tipo de legenda próprio para os blocos de código
+\DeclareCaptionType{codigolst}[Código][Lista de Códigos]
+
+%% Gancho de entrelinha: os estilos com espaçamento 1,5 (trabalho.sty)
+%% redefinem isto para \linespread{1}, deixando o código em espaço simples.
+\newcommand{\nt@espacocodigo}{}
+
+\lstdefinestyle{escuro}{
+  basicstyle=\nt@espacocodigo\ttfamily\small\color{codTexto},
+  keywordstyle=\color{codPalavra}\bfseries,
+  commentstyle=\color{codComent}\itshape,
+  stringstyle=\color{codString},
+  emphstyle=\color{codRotulo},
+  numbers=none, aboveskip=0pt, belowskip=0pt,
+  showstringspaces=false, breaklines=true, breakatwhitespace=true,
+  tabsize=2, columns=fullflexible, keepspaces=true, extendedchars=true,
+  literate=%
+    {á}{{\'a}}1 {à}{{\`a}}1 {ã}{{\~a}}1 {â}{{\^a}}1
+    {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1 {ó}{{\'o}}1
+    {õ}{{\~o}}1 {ô}{{\^o}}1 {ú}{{\'u}}1 {ç}{{\c c}}1
+    {Á}{{\'A}}1 {Ã}{{\~A}}1 {É}{{\'E}}1 {Ê}{{\^E}}1
+    {Í}{{\'I}}1 {Ó}{{\'O}}1 {Õ}{{\~O}}1 {Ú}{{\'U}}1 {Ç}{{\c C}}1,
+}
+\lstset{style=escuro}
+
+%% Legenda acima do bloco (título vazio = sem legenda; rótulo opcional)
+\newcommand{\nt@legcod}[2]{%
+  \ifstrempty{#1}{}{\captionof{codigolst}{#1}\ifstrempty{#2}{}{\label{#2}}}}
+
+%% O fundo é UM retângulo só (tcolorbox), e não um por linha: sem emendas.
+\tcbset{
+  caixacodigo/.style={
+    listing only, listing engine=listings,
+    enhanced, breakable, sharp corners,
+    colback=codFundo, colframe=codFundo, boxrule=0pt,
+    left=10pt, right=10pt, top=7pt, bottom=7pt},
+}
+
+%% \begin{codigo}{C}{Alocação de vetor}       — título vazio: {}
+%% \begin{codigo}[cod:aloca]{C}{Alocação...}  — com rótulo para \Cref
+\newtcblisting{codigo}[3][]{%
+  caixacodigo,
+  listing options={style=escuro, language=#2},
+  before={\addvspace{0.9em}\nt@legcod{#3}{#1}},
+  after={\par\addvspace{0.9em}}}
+
+%% Um bloco logo depois de um título cai no estado "\@afterheading", em que a
+%% legenda emitida pelo tcolorbox seria descartada. Este gancho desarma isso.
+\newcommand{\nt@destravaparagrafo}{\par\@nobreakfalse\everypar{}}
+\BeforeBeginEnvironment{codigo}{\nt@destravaparagrafo}
+
+%% \arquivocodigo{C}{Programa principal}{codigos/main.c}
+\newtcbinputlisting{\nt@arquivocodigo}[4][]{%
+  caixacodigo,
+  listing options={style=escuro, language=#2},
+  listing file={#4},
+  before={\addvspace{0.9em}\nt@legcod{#3}{#1}},
+  after={\par\addvspace{0.9em}}}
+\newcommand{\arquivocodigo}[4][]{%
+  \nt@destravaparagrafo\nt@arquivocodigo[#1]{#2}{#3}{#4}}
+
+%% Código curto no meio do texto
+\newcommand{\cod}[1]{\texttt{#1}}
+
+% ----------------------------------------------------------------------------
+%  8. Pseudocódigo
+% ----------------------------------------------------------------------------
+\RequirePackage[portuguese, ruled, vlined, linesnumbered]{algorithm2e}
+\SetAlgorithmName{Algoritmo}{algoritmo}{Lista de Algoritmos}
+\SetKwInput{KwEntrada}{Entrada}
+\SetKwInput{KwSaida}{Saída}
+\SetKwFor{Enquanto}{enquanto}{faça}{fim}   % o pacote só define \Enqto
+
+% ----------------------------------------------------------------------------
+%  9. Ambientes de teorema e caixas de destaque (discretos)
+% ----------------------------------------------------------------------------
+\newtheoremstyle{ntplain}{7pt}{7pt}{\itshape}{0pt}{\bfseries}{.}{0.5em}{}
+\newtheoremstyle{ntdefn} {7pt}{7pt}{\normalfont}{0pt}{\bfseries}{.}{0.5em}{}
+
+\theoremstyle{ntplain}
+\newtheorem{teorema}{Teorema}[section]
+\newtheorem{lema}[teorema]{Lema}
+\newtheorem{proposicao}[teorema]{Proposição}
+\newtheorem{corolario}[teorema]{Corolário}
+\theoremstyle{ntdefn}
+\newtheorem{definicao}[teorema]{Definição}
+\newtheorem{propriedade}[teorema]{Propriedade}
+\newtheorem{exemplo}[teorema]{Exemplo}
+\newtheorem{exercicio}[teorema]{Exercício}
+\newtheorem*{observacao}{Observação}
+\renewcommand{\proofname}{Demonstração}
+\renewcommand{\qedsymbol}{$\blacksquare$}
+
+%% Filete fino à esquerda, sem cor de fundo
+\tcbset{
+  filete/.style={
+    enhanced, breakable, blanker,
+    borderline west={#1}{0pt}{corLinha},
+    left=10pt, right=0pt, top=3pt, bottom=3pt,
+    before skip=8pt, after skip=8pt},
+}
+\tcolorboxenvironment{teorema}    {filete=1.6pt}
+\tcolorboxenvironment{lema}       {filete=1.6pt}
+\tcolorboxenvironment{proposicao} {filete=1.6pt}
+\tcolorboxenvironment{corolario}  {filete=1.6pt}
+\tcolorboxenvironment{definicao}  {filete=1.6pt}
+\tcolorboxenvironment{propriedade}{filete=1.6pt}
+\tcolorboxenvironment{exemplo}    {filete=1.6pt}
+\tcolorboxenvironment{exercicio}  {filete=1.6pt}
+\tcolorboxenvironment{observacao} {filete=1.6pt}
+\tcolorboxenvironment{proof}      {filete=0.8pt}
+
+%% Caixas de destaque — título opcional:  \begin{destaque}[Ponto-chave]
+\newtcolorbox{destaque}[1][]{%
+  enhanced, breakable, sharp corners, colback=corSuave, colframe=corSuave,
+  boxrule=0pt, borderline west={2pt}{0pt}{corAcento},
+  left=10pt, right=10pt, top=6pt, bottom=6pt,
+  before upper={\ifstrempty{#1}{}{\textbf{#1}\par\vspace{3pt}}}}
+
+\newtcolorbox{atencao}[1][Atenção]{%
+  enhanced, breakable, sharp corners, colback=white, colframe=corAcento!70,
+  boxrule=0.6pt, left=10pt, right=10pt, top=6pt, bottom=6pt,
+  before upper={\ifstrempty{#1}{}{\textbf{#1}\par\vspace{3pt}}}}
+
+% ----------------------------------------------------------------------------
+%  10. Macros matemáticas
+% ----------------------------------------------------------------------------
+\newcommand{\N}{\mathbb{N}}   \newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}   \newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+
+\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}
+\DeclarePairedDelimiter{\norma}{\lVert}{\rVert}
+\DeclarePairedDelimiter{\teto}{\lceil}{\rceil}
+\DeclarePairedDelimiter{\piso}{\lfloor}{\rfloor}
+
+\newcommand{\dd}{\mathop{}\!\mathrm{d}}
+\newcommand{\dv}[2]{\frac{\dd #1}{\dd #2}}
+\newcommand{\pdv}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\vet}[1]{\mathbf{#1}}
+\newcommand{\versor}[1]{\hat{\mathbf{#1}}}
+\newcommand{\grad}{\nabla}
+\newcommand{\divg}{\nabla\cdot}
+\newcommand{\rot}{\nabla\times}
+\newcommand{\lapl}{\nabla^{2}}
+\newcommand{\iu}{\mathrm{i}}
+\newcommand{\eu}{\mathrm{e}}
+\newcommand{\xor}{\oplus}
+\newcommand{\Ord}[1]{\mathcal{O}\!\left(#1\right)}
+\DeclareMathOperator{\Res}{Res}
+
+% ----------------------------------------------------------------------------
+%  11. Links e referências cruzadas
+%      (hyperref vai por último; a geometria da página deve ser carregada
+%       ANTES de \RequirePackage{nt-comum})
+% ----------------------------------------------------------------------------
+\RequirePackage[hidelinks]{hyperref}
+\RequirePackage[nameinlink, noabbrev, brazilian]{cleveref}
+\crefname{teorema}{teorema}{teoremas}
+\Crefname{teorema}{Teorema}{Teoremas}
+\crefname{definicao}{definição}{definições}
+\Crefname{definicao}{Definição}{Definições}
+\crefname{exemplo}{exemplo}{exemplos}
+\Crefname{exemplo}{Exemplo}{Exemplos}
+\crefname{codigolst}{código}{códigos}
+\Crefname{codigolst}{Código}{Códigos}
+\crefname{lema}{lema}{lemas}
+\Crefname{lema}{Lema}{Lemas}
+\crefname{proposicao}{proposição}{proposições}
+\Crefname{proposicao}{Proposição}{Proposições}
+\crefname{corolario}{corolário}{corolários}
+\Crefname{corolario}{Corolário}{Corolários}
+\crefname{propriedade}{propriedade}{propriedades}
+\Crefname{propriedade}{Propriedade}{Propriedades}
+\crefname{exercicio}{exercício}{exercícios}
+\Crefname{exercicio}{Exercício}{Exercícios}
+
+%% Os ambientes compartilham o contador "teorema"; sem isto o \Cref de uma
+%% definição sairia como "Teorema". O \crefalias é local ao ambiente.
+\newcommand{\nt@aliascref}[1]{\AtBeginEnvironment{#1}{\crefalias{teorema}{#1}}}
+\nt@aliascref{lema}
+\nt@aliascref{proposicao}
+\nt@aliascref{corolario}
+\nt@aliascref{definicao}
+\nt@aliascref{propriedade}
+\nt@aliascref{exemplo}
+\nt@aliascref{exercicio}
+
+\endinput

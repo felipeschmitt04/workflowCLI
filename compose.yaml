@@ -1,0 +1,39 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: workflowcli
+      POSTGRES_USER: workflowcli
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no ambiente ou no arquivo .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/ddl.sql:/docker-entrypoint-initdb.d/001-ddl.sql:ro
+      - ./scripts:/workflowcli-scripts:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U workflowcli -d workflowcli"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      PGHOST: db
+      PGDATABASE: workflowcli
+      PGUSER: workflowcli
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no ambiente ou no arquivo .env}
+    stdin_open: true
+    tty: true
+    volumes:
+      - workflowcli_config:/root/.config/workflowcli
+      - workflowcli_cache:/root/.cache/workflowcli
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  workflowcli_config:
+  workflowcli_cache:

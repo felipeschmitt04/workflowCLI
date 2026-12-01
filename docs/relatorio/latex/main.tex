@@ -1,0 +1,53 @@
+%% ============================================================================
+%%  Relatório do projeto de banco de dados — arquivo mestre
+%%  Compilar com: latexmk -pdf main.tex
+%% ============================================================================
+\documentclass[11pt, a4paper]{article}
+
+%% Encontra o estilo compartilhado (funciona em qualquer nível de pasta).
+\makeatletter
+\providecommand\input@path{}
+\edef\input@path{{estilo/}{../estilo/}{../../estilo/}{../../../estilo/}\input@path}
+\makeatother
+\usepackage{trabalho}
+\usepackage{indentfirst}
+
+\graphicspath{{figuras/}{../../}}
+\newcommand{\workflowcli}{\emph{workflowCLI}}
+
+\quebraporsecao
+
+%% ---------------------------------------------------------------------------
+%%  Dados do trabalho
+%% ---------------------------------------------------------------------------
+\titulo{workflowCLI: Sistema de Gerenciamento de Projetos e Tarefas}
+\subtitulo{Projeto de Banco de Dados}
+\autor{Felipe Luan Schmitt\\Nycollas Moretz Sohn Goncalves Ramos da Silva}
+\instituicao{Universidade Federal de Santa Catarina}
+\centro{Centro de Ciências, Tecnologias e Saúde}
+\curso{Engenharia de Computação}
+\disciplina{Banco de Dados I (DEC7129)}
+\professor{Prof. Alexandre Leopoldo Gonçalves}
+\local{Araranguá}
+\ano{2026}
+
+\begin{document}
+
+\capa
+\sumario
+
+%% ---------------------------------------------------------------------------
+%% Os itens 1 a 6 do enunciado aparecem, na mesma ordem, como seções.
+%% ---------------------------------------------------------------------------
+\input{secoes/01_objetivo_geral}
+\input{secoes/02_descricao_requisitos}
+\input{secoes/03_modelagem_conceitual}
+\input{secoes/04_modelagem_logica}
+\input{secoes/05_script_ddl}
+\input{secoes/06_consultas}
+
+%% Informação complementar sobre o item 7 do enunciado.
+\input{secoes/07_aplicacao}
+\input{secoes/08_consideracoes_finais}
+
+\end{document}

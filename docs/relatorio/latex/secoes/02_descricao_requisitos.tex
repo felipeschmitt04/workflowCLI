@@ -1,0 +1,86 @@
+\section{Descrição detalhada do sistema}
+\label{sec:requisitos}
+
+O acompanhamento de um projeto exige que tarefas, responsáveis, prazos e impedimentos sejam mantidos de forma coerente. Quando essas informações ficam distribuídas entre mensagens, planilhas e anotações, a equipe perde a visão do conjunto e encontra dificuldade para determinar o que ainda precisa ser feito, quais atividades estão bloqueadas e como o trabalho está distribuído. O \workflowcli\ foi desenvolvido para reunir essas informações em uma única base de dados e permitir sua manutenção por uma interface textual.
+
+A aplicação é destinada principalmente a grupos de estudantes, pesquisadores e pequenas equipes de desenvolvimento. Esses grupos normalmente precisam de uma ferramenta direta, que possa ser executada localmente e que preserve as relações entre os dados. Por esse motivo, o sistema utiliza o PostgreSQL como mecanismo central de persistência e apresenta as operações em uma interface de terminal. O usuário pode navegar pelos módulos com teclado ou mouse, sem depender de navegador ou servidor de aplicação.
+
+\subsection{Organização dos projetos e dos participantes}
+
+Os participantes são cadastrados de forma global. Uma mesma pessoa pode integrar diferentes projetos sem que seus dados pessoais sejam duplicados. A participação é representada por um vínculo que armazena o papel exercido naquele projeto: gestor, desenvolvedor ou colaborador. Na versão desenvolvida, esses papéis identificam a função do integrante, mas não modificam as permissões disponíveis na interface.
+
+O operador é identificado pelo usuário utilizado na conexão com o PostgreSQL. Antes de permitir o acesso a um projeto, a aplicação verifica se esse login está associado a um participante ativo e se existe o vínculo correspondente. Essa conferência também é repetida antes das operações de domínio, evitando que a simples existência de um arquivo local conceda acesso aos dados.
+
+Cada projeto possui um schema PostgreSQL próprio para suas informações operacionais. O schema \cod{public} mantém apenas o catálogo compartilhado, formado por participantes, projetos e vínculos. Tarefas, classificações, comentários, dependências e embeddings ficam no schema específico do projeto. Essa divisão reduz o risco de mistura entre registros e torna explícito o limite de cada espaço de trabalho.
+
+\subsection{Escopo funcional}
+
+O sistema permite criar, consultar, alterar, selecionar e excluir projetos. Ao criar um projeto, a aplicação registra seu nome, descrição, pasta e schema, associa o operador inicial e provisiona as tabelas necessárias. Um marcador armazenado na pasta do projeto contém somente o identificador e o schema, credenciais permanecem na configuração da conexão. Nas execuções seguintes, esse marcador permite localizar o contexto a partir da pasta atual ou de uma pasta superior.
+
+As tarefas possuem título, descrição, status, prioridade, prazo e data de conclusão. Responsável, categoria e checkpoint são opcionais. A equipe pode pesquisar tarefas por seus principais campos, filtrar por etapa do fluxo e exibir apenas as tarefas atribuídas ao operador atual. A alteração de status atualiza a data de conclusão de forma coerente: entrar na etapa concluída registra a data, enquanto reabrir a tarefa remove esse valor.
+
+Além do cadastro principal, a aplicação mantém status, prioridades, categorias, checkpoints e labels. Status possuem uma etapa estável, pendente, em andamento ou concluída, para que seus nomes possam ser modificados sem alterar o funcionamento dos filtros e relatórios. Prioridades possuem um nível numérico de ordenação, checkpoints representam marcos com intervalo de datas; categorias e labels oferecem formas complementares de classificação.
+
+Nos detalhes de uma tarefa, participantes podem registrar comentários, associar labels e definir dependências. Somente o autor pode modificar ou excluir o próprio comentário. Uma dependência é orientada: uma tarefa bloqueadora deve ser concluída antes da tarefa bloqueada. O sistema recusa pares repetidos, autorreferências e relações que produzam ciclos diretos ou indiretos.
+
+\begin{table}[H]
+\caption{Síntese dos requisitos funcionais do \workflowcli}
+\label{tab:requisitos-funcionais}
+\centering
+\small
+\begin{tabular}{p{0.22\textwidth}p{0.68\textwidth}}
+\toprule
+\textbf{Grupo} & \textbf{Funcionalidades} \\
+\midrule
+Projetos e contexto & Criação de schema exclusivo, seleção, edição, exclusão, descoberta pela pasta, recuperação do marcador e validação da correspondência entre projeto e schema. \\
+Participantes e equipe & Cadastro global, reutilização da identidade, vínculo com projetos, alteração de papel e proteção da identidade do operador. \\
+Tarefas e cadastros & CRUD de tarefas, status, prioridades, categorias, checkpoints e labels; busca, filtros, prazos, responsável e avanço de status. \\
+Relações da tarefa & Comentários com autoria, associação de labels e dependências direcionadas sem repetição, autorreferência ou ciclos. \\
+Relatórios & Três consultas agregadas apresentadas em tabela e gráfico, com seleção de período na consulta de conclusões. \\
+Administração & Preparação e atualização das tabelas, carga demonstrativa repetível, inventário e remoção confirmada da estrutura. \\
+Inteligência artificial & Geração, consulta, atualização e remoção de embeddings, além da busca de tarefas semelhantes no projeto ativo. \\
+\bottomrule
+\end{tabular}
+\fonte[Elaborado pelos autores.]
+\end{table}
+
+\subsection{Relatórios e apoio à decisão}
+
+O módulo de relatórios oferece três visões complementares. A primeira apresenta as tarefas concluídas por responsável em um período selecionado. A segunda mostra a distribuição atual das tarefas por status e prioridade. A terceira representa as tarefas em aberto por responsável e prioridade. Em todos os casos, a agregação é executada no PostgreSQL e o mesmo resultado é utilizado para montar a tabela e o gráfico, evitando divergências entre as duas representações.
+
+A integração com inteligência artificial utiliza o título e a descrição da tarefa para gerar um vetor semântico. Esse vetor é armazenado junto do modelo utilizado, do texto de origem e da data de geração. Quando o conteúdo da tarefa muda, o sistema identifica que o embedding deixou de representar sua versão atual. A busca compara apenas vetores válidos do mesmo projeto e apresenta até dez tarefas próximas. O resultado funciona como sugestão para o usuário e não realiza fusão, classificação definitiva ou exclusão automática.
+
+\subsection{Regras de negócio e requisitos de qualidade}
+
+As regras essenciais foram aplicadas tanto na aplicação quanto no banco de dados. E-mail e nome de usuário identificam participantes globalmente, schema e caminho identificam projetos, e um participante só pode possuir um vínculo com o mesmo projeto. Toda tarefa deve possuir exatamente um status e uma prioridade. Responsável e autor de comentário, quando informados, precisam estar vinculados ao projeto correspondente.
+
+Datas e textos também são validados. O nível da prioridade deve ser positivo e único, a data final de um checkpoint não pode anteceder a inicial e títulos ou comentários não podem ser vazios. Status e prioridades em uso não podem ser removidos. A exclusão de uma categoria ou checkpoint preserva as tarefas e apenas elimina a referência opcional, enquanto a exclusão de uma tarefa remove seus comentários, embeddings, labels associadas e dependências.
+
+\begin{table}[H]
+\caption{Requisitos não funcionais mais relevantes}
+\label{tab:requisitos-nao-funcionais}
+\centering
+\small
+\begin{tabular}{p{0.28\textwidth}p{0.62\textwidth}}
+\toprule
+\textbf{Aspecto} & \textbf{Decisão adotada} \\
+\midrule
+Plataforma & Python 3.12 ou superior, interface Textual e PostgreSQL com a extensão pgvector. \\
+Segurança do SQL & Valores enviados como parâmetros; schemas e tabelas compostos como identificadores após validação. \\
+Consistência & Operações relacionadas executadas em transações atômicas, com rollback em falhas de validação ou integridade. \\
+Isolamento & Validação de acesso em cada serviço e separação dos dados operacionais em schemas por projeto. \\
+Operações destrutivas & Confirmação textual explícita antes da exclusão de projeto ou da limpeza global do banco. \\
+Embeddings & Inferência fora de transações longas e funcionamento local após o preparo inicial do modelo. \\
+Apresentação & Datas no formato brasileiro e interface adaptável a diferentes dimensões de terminal. \\
+\bottomrule
+\end{tabular}
+\fonte[Elaborado pelos autores.]
+\end{table}
+
+\subsection{Fluxos principais}
+
+Na primeira execução em uma pasta ainda não associada, o assistente solicita os dados do projeto e da identidade inicial. Em seguida, cria ou reutiliza o participante correspondente ao login PostgreSQL, registra o projeto, estabelece o vínculo, cria o schema e grava o marcador local somente depois da confirmação da transação. Se a gravação do arquivo falhar, o contexto pode ser recuperado sem duplicar os registros existentes.
+
+Durante o uso cotidiano, o menu principal oferece as áreas Tarefas, Projetos, Equipe, Cadastros, Relatórios e Configurações. A troca de projeto substitui o contexto e descarta os resultados carregados anteriormente. As operações de administração são reservadas ao proprietário do banco ou a um superusuário e incluem criação da estrutura, atualização dos schemas, carga de dados fictícios e remoção segura das tabelas conhecidas.
+
+O escopo acadêmico não inclui API web, autenticação social, sincronização entre computadores, edição colaborativa em tempo real ou histórico de atribuições. Também não há decisão automática sobre duplicidade. Esses limites mantêm o projeto concentrado na modelagem relacional, na integridade dos dados e na demonstração das operações exigidas.

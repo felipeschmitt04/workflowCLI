@@ -2,118 +2,108 @@
 
 ## 1.1 Objetivo geral
 
-O workflowCLI é um sistema de gerenciamento de projetos e tarefas voltado
-para pequenas equipes de desenvolvimento, como grupos de estudantes e
-pesquisadores. O sistema centraliza informações sobre participantes, projetos,
-tarefas, prioridades, prazos e dependências em um banco de dados PostgreSQL.
-Os participantes são identidades globais e podem ter acesso a vários projetos.
-Cada projeto possui seu próprio schema para os dados operacionais, mantendo
-esses dados isolados dos demais projetos.
-Sua interface TUI, desenvolvida com a biblioteca Textual e executada no
-terminal, permite consultar e manipular os dados de forma objetiva, sem
-depender de uma aplicação gráfica. Como recurso complementar, o sistema pode
-integrar-se a repositórios Git locais e à API do GitHub para acompanhar
-commits, issues e pull requests. O objetivo é oferecer uma visão unificada do
-planejamento do trabalho e da atividade de desenvolvimento, mantendo o
-gerenciamento principal sob controle da aplicação.
+O workflowCLI é um sistema de gerenciamento de projetos e tarefas destinado a
+pequenas equipes, como grupos de estudantes, pesquisadores e desenvolvedores.
+Seu objetivo é centralizar em um banco PostgreSQL as informações de projetos,
+participantes, tarefas, responsáveis, prioridades, prazos, classificações e
+dependências, oferecendo uma interface de terminal para consultar e manter
+esses dados. Cada projeto possui um espaço de dados isolado, enquanto as
+identidades dos participantes podem ser reutilizadas em diferentes projetos.
+Além das operações de cadastro, o sistema produz relatórios agregados para
+apoiar o acompanhamento do trabalho e utiliza embeddings para localizar
+tarefas semanticamente semelhantes, mantendo a decisão final com o usuário.
 
-## 1.2 Escopo principal
+## 1.2 Problema tratado
 
-Fazem parte do núcleo do sistema:
+Equipes pequenas precisam acompanhar atividades, responsáveis, prazos e
+bloqueios sem perder a relação entre as informações. Quando esses dados ficam
+espalhados em anotações e arquivos, torna-se difícil responder perguntas
+simples: quais tarefas estão abertas, quem está responsável, quais atividades
+foram concluídas, que itens estão bloqueados e onde há trabalho possivelmente
+duplicado.
 
-- cadastro e manutenção de participantes;
-- cadastro e manutenção de projetos;
-- associação de participantes a projetos;
-- cadastro e manutenção de tarefas;
-- controle de status, prioridade, prazo e responsável;
-- labels, comentários e dependências entre tarefas;
-- consultas agregadas sobre projetos e tarefas;
-- criação, carga inicial e remoção das tabelas do banco;
-- sugestão de tarefas semelhantes por meio de embeddings.
+O workflowCLI reúne essas informações em um modelo relacional com regras de
+integridade. A interface TUI permite operar o sistema pelo terminal, com
+navegação por teclado ou mouse, sem exigir uma aplicação web ou gráfica
+convencional.
 
-## 1.3 Arquitetura multi-tenant e identidade global
+## 1.3 Usuários e identidade
 
-O banco PostgreSQL utilizará a abordagem **schema-per-project**. Um catálogo
-central no schema `public` manterá os projetos, os participantes globais e as
-associações de acesso entre participantes e projetos. Para cada projeto
-cadastrado, a aplicação criará um schema exclusivo contendo as tabelas e os
-dados operacionais daquele projeto.
+O domínio possui participantes globais. Um participante pode estar associado a
+vários projetos e recebe um papel diferente em cada vínculo: gestor,
+desenvolvedor ou colaborador.
 
-Ao ser executada dentro da pasta de um projeto, a aplicação identificará o
-schema correspondente e configurará o `search_path` da conexão para operar
-somente naquele contexto. Projetos diferentes não compartilharão tarefas ou
-demais registros operacionais. A identidade do participante, entretanto, será
-mantida no catálogo global e poderá ser associada a vários projetos.
+Na versão local, o operador é identificado pelo login PostgreSQL autenticado,
+armazenado em `participante.usuario_banco`. Antes de acessar um projeto, a
+aplicação verifica se esse login corresponde a uma identidade ativa e vinculada
+ao projeto. Os papéis representam a função da pessoa na equipe, mas não criam
+níveis diferentes de permissão dentro da TUI.
 
-Para a demonstração da disciplina, a opção de criar e carregar o banco poderá
-atuar sobre um único schema de projeto, e a opção de remoção poderá excluir
-todos os dados e tabelas desse schema. Também deverá existir uma operação de
-remoção do schema completo, com confirmação explícita, quando o objetivo for
-eliminar o projeto inteiro.
+## 1.4 Escopo funcional
 
-## 1.4 Integrações opcionais
+O sistema inclui:
 
-A aplicação poderá oferecer integrações que não impedem o funcionamento do
-núcleo:
+- criação, consulta, edição, seleção e exclusão de projetos;
+- cadastro global de participantes;
+- associação e desvinculação de participantes e projetos;
+- criação, consulta, edição e exclusão de tarefas;
+- manutenção de status, prioridades, categorias, checkpoints e labels;
+- definição de responsável, prazo, categoria e checkpoint da tarefa;
+- comentários com autoria;
+- associações muitos-para-muitos entre tarefas e labels;
+- dependências direcionadas entre tarefas, sem ciclos;
+- três consultas agregadas com tabela e gráfico;
+- criação, atualização, carga demonstrativa e remoção das tabelas;
+- geração, consulta, regeneração e remoção de embeddings;
+- busca de tarefas semanticamente semelhantes.
 
-- **GitHub:** listar, criar, editar e fechar issues; adicionar comentários e
-  labels; consultar e criar pull requests; consultar branches e commits.
-- **Git local:** identificar o repositório atual e exibir branches, histórico
-  de commits e status por meio do executável `git`.
+## 1.5 Organização dos projetos
 
-O GitHub CLI (`gh`) será utilizado para autenticar o usuário e realizar as
-chamadas à API. A aplicação não armazenará tokens no banco nem em arquivos do
-projeto.
+O banco utiliza a estratégia **schema-per-project**:
 
-## 1.5 Comandos e fluxo de inicialização
+- `public` contém participantes, projetos e associações de acesso;
+- cada projeto possui um schema exclusivo;
+- o schema do projeto contém tarefas e os demais dados operacionais;
+- tabelas de projetos diferentes não compartilham registros.
 
-O comando principal da aplicação será `workflowcli`. Os comandos previstos
-serão:
+O nome físico do schema é registrado no catálogo global. A pasta associada ao
+projeto contém um marcador `.workflowcli/context.json` com o ID e o nome do
+schema. O marcador serve para descoberta de contexto e não armazena senhas.
 
-- `workflowcli init`: cria um novo projeto na pasta atual;
-- `workflowcli` ou `workflowcli .`: abre o projeto associado à pasta atual;
-- `workflowcli projects`: lista os projetos aos quais o participante atual tem
-  acesso;
-- `workflowcli open <projeto>`: permite selecionar e abrir diretamente outro
-  projeto autorizado.
+## 1.6 Fluxos principais
 
-Na execução de `workflowcli init`, a aplicação deverá:
+### Inicialização
 
-1. solicitar as informações iniciais do projeto;
-2. validar o nome e o identificador que serão usados;
-3. registrar o projeto no catálogo central do schema `public`;
-4. associar o participante inicial ao projeto;
-5. criar o schema exclusivo do projeto;
-6. criar as tabelas operacionais nesse schema;
-7. carregar os dados iniciais, quando aplicável;
-8. gravar um marcador local com a referência do projeto e do schema.
+Ao executar `workflowcli` em uma pasta sem projeto válido, o sistema abre um
+assistente. Após a confirmação, cria ou reutiliza a identidade do operador,
+cadastra o projeto, associa os dois registros, provisiona o schema e grava o
+marcador local.
 
-Nas execuções seguintes, a aplicação deverá localizar o marcador na pasta
-atual ou em um diretório pai, abrir a conexão com o schema indicado e iniciar
-diretamente a interface TUI. A tela inicial poderá apresentar os projetos
-autorizados do participante para permitir a troca de contexto. O marcador não
-deverá armazenar credenciais do banco ou tokens do GitHub.
+### Operação cotidiana
 
-Se o marcador estiver ausente, inválido ou apontar para um schema inexistente,
-a aplicação deverá informar o problema e oferecer uma nova inicialização, sem
-selecionar silenciosamente outro projeto.
+Com o projeto aberto, o usuário navega pelas áreas de Tarefas, Projetos,
+Equipe, Cadastros, Relatórios e Configurações. Todas as operações consultam o
+contexto ativo e validam novamente o acesso antes de executar SQL.
 
-## 1.6 Inteligência artificial
+### Administração
 
-O sistema utilizará embeddings gerados a partir do título e da descrição das
-tarefas. Ao cadastrar uma nova tarefa, a aplicação poderá compará-la com as
-tarefas existentes e sugerir possíveis duplicatas ou tarefas relacionadas.
-Essa funcionalidade servirá como apoio à organização do projeto, sem alterar
-automaticamente os dados.
+Um proprietário do banco ou superusuário pode preparar a estrutura, carregar
+dados fictícios, consultar o inventário de tabelas e eliminar toda a estrutura
+do workflowCLI. Operações destrutivas exigem confirmação explícita.
+
+### Busca semântica
+
+O sistema transforma o título e a descrição de cada tarefa em um vetor. A
+busca compara vetores do mesmo projeto e apresenta um ranking de proximidade.
+Ela não une, remove ou modifica tarefas automaticamente.
 
 ## 1.7 Fora do escopo
 
-Não fazem parte desta versão:
+Não fazem parte da versão acadêmica:
 
-- recriar o GitHub ou hospedar repositórios;
-- implementar um servidor Git;
-- merge automático e resolução de conflitos;
-- gerenciamento avançado de permissões do GitHub;
-- LLMs, geração automática de textos e classificação automática;
-- criação de um editor de código ou de texto;
-- operações destrutivas sem confirmação explícita.
+- API web ou sincronização entre computadores;
+- autenticação social ou gerenciamento de senhas da aplicação;
+- integrações externas de versionamento ou hospedagem de código;
+- permissões diferentes na TUI conforme o papel do participante;
+- edição colaborativa em tempo real;
+- classificação automática ou remoção de tarefas pela IA.

@@ -1,0 +1,11 @@
+{
+  "checked_at": "2026-11-21T19:51:20.345860+00:00",
+  "tests_run": 153,
+  "failures": 0,
+  "errors": 0,
+  "skipped": [],
+  "successful": true,
+  "elapsed_seconds": 209.25,
+  "disposable_databases_removed": 2,
+  "application_database_modified": false
+}

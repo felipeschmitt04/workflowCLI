@@ -1,0 +1,79 @@
+{
+  "completed": {
+    "columns": [
+      "Responsável",
+      "Concluídas"
+    ],
+    "rows": [
+      [
+        "Ana (#2)",
+        1
+      ],
+      [
+        "Bruno (#3)",
+        1
+      ]
+    ],
+    "total": 2
+  },
+  "distribution": {
+    "columns": [
+      "Status",
+      "Prioridade",
+      "Tarefas"
+    ],
+    "rows": [
+      [
+        "pendente",
+        "baixa",
+        2
+      ],
+      [
+        "concluída",
+        "alta",
+        1
+      ],
+      [
+        "concluída",
+        "média",
+        1
+      ],
+      [
+        "em andamento",
+        "média",
+        1
+      ],
+      [
+        "pendente",
+        "alta",
+        1
+      ]
+    ],
+    "total": 6
+  },
+  "workload": {
+    "columns": [
+      "Responsável",
+      "Prioridade",
+      "Tarefas em aberto"
+    ],
+    "rows": [
+      [
+        "Ana (#2)",
+        "baixa",
+        2
+      ],
+      [
+        "Bruno (#3)",
+        "média",
+        1
+      ],
+      [
+        "Sem responsável",
+        "alta",
+        1
+      ]
+    ],
+    "total": 4
+  }
+}

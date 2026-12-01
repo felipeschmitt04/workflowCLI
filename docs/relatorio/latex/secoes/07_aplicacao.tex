@@ -1,0 +1,99 @@
+\section{Aplicação desenvolvida}
+\label{sec:aplicacao}
+
+O \workflowcli\ foi desenvolvido em Python e utiliza a biblioteca Textual para oferecer uma interface interativa no terminal. A conexão é realizada pelo Psycopg e pode ser configurada por URL ou por variáveis do PostgreSQL. O código-fonte acompanha o relatório no arquivo compactado entregue no Moodle.
+
+\subsection{Organização da aplicação}
+
+A implementação foi separada em quatro responsabilidades. A interface apresenta tabelas, formulários, gráficos e confirmações. Os serviços validam acesso, regras de negócio e limites de transação. Os repositórios concentram as instruções SQL e convertem os resultados para os objetos da aplicação. Por fim, o PostgreSQL mantém os dados e reforça as regras de integridade.
+
+Essa separação reduz a quantidade de SQL presente na interface e permite reutilizar as mesmas operações em comandos administrativos, assistentes e telas. Valores fornecidos pelo usuário são enviados como parâmetros. Nomes de schema e tabela, que não podem ser parametrizados como valores, são escolhidos a partir de especificações fechadas ou validados antes de serem compostos como identificadores.
+
+\subsection{Menu principal e operações}
+
+O menu principal possui seis áreas. Tarefas reúne lista, busca, filtros, criação, edição, exclusão e detalhes. Projetos permite selecionar, alterar ou remover os projetos acessíveis. Equipe mantém participantes e vínculos. Cadastros reúne status, prioridades, categorias, checkpoints e labels. Relatórios executa as consultas da Seção~\ref{sec:consultas}. Configurações oferece preferências visuais e acesso à administração do banco.
+
+Os detalhes da tarefa separam comentários, labels, dependências, tarefas semelhantes e manutenção do embedding. A busca considera identificador, título, descrição, status, prioridade, responsável, categoria, checkpoint e labels. Os termos são normalizados para que diferenças de acentuação não impeçam a localização de uma tarefa.
+
+\begin{table}[H]
+\caption{Cobertura das operações de manutenção}
+\label{tab:cobertura-crud}
+\centering
+\scriptsize
+\begin{tabular}{p{0.21\textwidth}p{0.17\textwidth}p{0.18\textwidth}p{0.18\textwidth}p{0.18\textwidth}}
+\toprule
+\textbf{Dado} & \textbf{Inserir} & \textbf{Consultar} & \textbf{Alterar} & \textbf{Excluir} \\
+\midrule
+Participante & Cadastro & Equipe/catálogo & Dados pessoais & Sem vínculos \\
+Projeto & Assistente & Lista de projetos & Nome e descrição & Projeto e schema \\
+Vínculo & Associar pessoa & Equipe & Papel & Desvincular \\
+Cadastros auxiliares & Formulário & Aba Cadastros & Campos próprios & Conforme referências \\
+Tarefa & Nova tarefa & Lista e detalhes & Formulário & Com relações dependentes \\
+Comentário & Novo comentário & Detalhes &  &  \\
+Tarefa--label & Associar & Detalhes & Trocar label & Desassociar \\
+Dependência & Relacionar & Detalhes & Tarefa ou direção & Remover relação \\
+Embedding & Gerar & Metadados/busca & Regenerar & Remover vetor \\
+\bottomrule
+\end{tabular}
+\fonte[Elaborado pelos autores.]
+\end{table}
+
+A tabela técnica \cod{contexto\_projeto} não possui edição independente, pois sua existência acompanha o ciclo de vida do schema. Essa exceção evita expor ao usuário uma estrutura interna cuja alteração poderia comprometer o isolamento dos projetos.
+
+\subsection{Interface desenvolvida}
+
+As figuras seguintes apresentam telas da aplicação com dados fictícios. A tela de tarefas reúne filtros, busca, tabela e um resumo da atividade selecionada. Os demais módulos mantêm a mesma organização visual, com ações na parte superior e os registros do contexto ativo abaixo.
+
+\begin{figure}[H]
+\caption{Tela principal de tarefas do \workflowcli}
+\label{fig:tela-tarefas}
+\centering
+\includegraphics[width=0.96\textwidth]{report-examples/application-tasks.png}
+\fonte[Captura da aplicação com dados fictícios.]
+\end{figure}
+
+\begin{figure}[H]
+\caption{Tela de projetos acessíveis}
+\label{fig:tela-projetos}
+\centering
+\includegraphics[width=0.96\textwidth]{report-examples/application-projects.png}
+\fonte[Captura da aplicação com dados fictícios.]
+\end{figure}
+
+\begin{figure}[H]
+\caption{Tela de participantes e vínculos da equipe}
+\label{fig:tela-equipe}
+\centering
+\includegraphics[width=0.96\textwidth]{report-examples/application-team.png}
+\fonte[Captura da aplicação com dados fictícios.]
+\end{figure}
+
+\begin{figure}[H]
+\caption{Tela de cadastros auxiliares}
+\label{fig:tela-cadastros}
+\centering
+\includegraphics[width=0.96\textwidth]{report-examples/application-catalog.png}
+\fonte[Captura da aplicação com dados fictícios.]
+\end{figure}
+
+\subsection{Administração e carga de dados}
+
+A aplicação pode preparar a estrutura a partir de um banco vazio. A operação cria ou atualiza o catálogo, as funções e as tabelas de cada projeto. Uma opção adicional carrega dados fictícios definidos no próprio pacote. A carga é repetível e identifica tarefas já inseridas, evitando duplicação em uma segunda execução.
+
+A remoção global exige uma confirmação que contenha a palavra definida e o nome exato do banco. Antes de remover objetos, a aplicação verifica se o usuário possui privilégio administrativo e se existem tabelas externas ou dependências desconhecidas. Se alguma condição impedir a limpeza segura, a transação é desfeita e os registros permanecem preservados.
+
+\subsection{Integração com inteligência artificial}
+
+O texto de entrada do embedding é formado pelo título e pela descrição da tarefa. A inferência é executada localmente pelo FastEmbed e ocorre fora de uma transação longa. Depois que o vetor é calculado, uma nova transação confere se o texto continua igual antes de gravá-lo. Essa verificação evita associar um vetor antigo a uma tarefa editada durante o processamento.
+
+Os vetores são armazenados pelo pgvector e comparados pela distância de cosseno. A consulta filtra projeto, modelo, dimensão e texto de origem antes de calcular a proximidade, excluindo a própria tarefa utilizada como referência. Como o resultado representa semelhança de linguagem e assunto, ele é apresentado como apoio à decisão e não como classificação definitiva de duplicidade.
+
+\subsection{Execução e demonstração}
+
+Os pré-requisitos são Python 3.12 ou superior, PostgreSQL 16, pgvector e o gerenciador uv. Depois de configurar a conexão, a instalação das dependências é feita com \cod{uv sync --frozen}. O comando \cod{workflowcli db-setup} prepara o banco e \cod{workflowcli} abre o projeto correspondente à pasta atual ou inicia o assistente.
+
+Para demonstrar o atendimento aos requisitos, o roteiro recomendado consiste em preparar a estrutura, criar ou abrir um projeto, carregar os dados fictícios, realizar operações de inserção, alteração, consulta e exclusão, abrir os três relatórios e executar uma busca semântica. A remoção das tabelas pode ser demonstrada ao final, utilizando um banco criado especificamente para a apresentação.
+
+\subsection{Limitações conhecidas}
+
+A aplicação é local e não possui API web ou edição colaborativa. Os papéis armazenados nos vínculos não produzem permissões distintas na TUI. Os relatórios consideram o responsável atual e não mantêm histórico de atribuições. O modelo de embeddings possui limite de entrada e pode truncar descrições extensas. Também não foi criado um limiar automático de duplicidade, pois a proximidade semântica deve ser interpretada pelo usuário.

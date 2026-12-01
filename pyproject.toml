@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "workflowcli"
+version = "0.1.0"
+description = "Gerenciador de projetos no terminal com PostgreSQL e busca semântica local"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    {name = "Felipe Luan Schmitt"},
+    {name = "Nycollas Moretz Sohn Gonçalves Ramos da Silva"},
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastembed>=0.9.1,<1",
+    "pgvector>=0.3.6",
+    "psycopg[binary]>=3.2",
+    "python-dotenv>=1,<2",
+    "textual>=8.2.8",
+]
+
+[project.urls]
+Repository = "https://github.com/felipeschmitt04/workflowCLI"
+Documentation = "https://github.com/felipeschmitt04/workflowCLI/blob/main/docs/README.md"
+
+[project.scripts]
+workflowcli = "workflowcli.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+workflowcli = ["queries/*.sql", "data/*.json"]
+
+[tool.setuptools.data-files]
+"share/workflowcli" = ["scripts/ddl.sql"]
